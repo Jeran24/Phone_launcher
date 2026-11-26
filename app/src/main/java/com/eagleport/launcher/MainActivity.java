@@ -392,13 +392,22 @@ public final class MainActivity extends Activity {
         LinearLayout l=scroll();heading(l,"EAGLEPORT","Control Center");
         add(l,text("Quick controls open Android's own settings where required.",12,MUTED),-2);
         String[] names={"Wi-Fi","Bluetooth","Mobile data","Airplane","Do Not Disturb","Display","Hotspot","Notifications"};
-        String[] actions={Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_WIFI:Settings.ACTION_WIFI_SETTINGS,Settings.ACTION_BLUETOOTH_SETTINGS,Build.VERSION.SDK_INT>=29?Settings.Panel.ACTION_INTERNET_CONNECTIVITY:Settings.ACTION_WIRELESS_SETTINGS,Settings.ACTION_AIRPLANE_MODE_SETTINGS,Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS,Settings.ACTION_DISPLAY_SETTINGS,Settings.ACTION_WIRELESS_SETTINGS,Settings.ACTION_NOTIFICATION_SETTINGS};
-        for(int i=0;i<names.length;i+=2){LinearLayout row=horizontal();for(int j=i;j<i+2;j++){final String a=actions[j];TextView tile=button(names[j],()->open(new Intent(a)));LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(0,dp(62),1);p.setMargins(dp(3),dp(3),dp(3),dp(3));row.addView(tile,p);}add(l,row,-2);}
-        LinearLayout c=card(l);add(c,title("Launcher brightness",14),-2);SeekBar brightness=new SeekBar(this);brightness.setMax(100);float current=getWindow().getAttributes().screenBrightness;brightness.setProgress(current<0?60:(int)(current*100));add(c,brightness,-2);brightness.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean user){if(user){WindowManager.LayoutParams a=getWindow().getAttributes();a.screenBrightness=Math.max(.08f,p/100f);getWindow().setAttributes(a);}}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});
-        AudioManager audio=(AudioManager)getSystemService(AUDIO_SERVICE);
-        if(audio!=null){LinearLayout vol=card(l);add(vol,title("Media volume",14),-2);SeekBar slider=new SeekBar(this);slider.setMax(audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));slider.setProgress(audio.getStreamVolume(AudioManager.STREAM_MUSIC));add(vol,slider,-2);slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar s,int p,boolean user){if(user)try{audio.setStreamVolume(AudioManager.STREAM_MUSIC,p,0);}catch(SecurityException ex){toast("Volume change not permitted");}}public void onStartTrackingTouch(SeekBar s){}public void onStopTrackingTouch(SeekBar s){}});}
-        action(l,"System notifications","Android controls the real notification shade",()->open(new Intent(Settings.ACTION_NOTIFICATION_SETTINGS)));
-    }
+        String[] actions = {
+    Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS,
+    Settings.ACTION_BLUETOOTH_SETTINGS,
+    Build.VERSION.SDK_INT >= 29 ? Settings.Panel.ACTION_INTERNET_CONNECTIVITY : Settings.ACTION_WIRELESS_SETTINGS,
+    Settings.ACTION_AIRPLANE_MODE_SETTINGS,
+    Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS,
+    Settings.ACTION_DISPLAY_SETTINGS,
+    Settings.ACTION_WIRELESS_SETTINGS,
+    Settings.ACTION_APP_NOTIFICATION_SETTINGS
+};
+
+action(l, "System notifications", "Android controls the real notification shade", () -> {
+    Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+    intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+    open(intent);
+});
     private void recents(){
         LinearLayout l=scroll();heading(l,"RECENT LAUNCHES","Recent Apps");
         add(l,text("EaglePort history only. Android controls actual tasks and process closing.",12,MUTED),-2);space(l,8);
