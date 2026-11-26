@@ -404,11 +404,13 @@ public final class MainActivity extends Activity {
 };
 
 action(l, "System notifications", "Android controls the real notification shade", () -> {
-    Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-    intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-    open(intent);
-});
-    private void recents(){
+        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        open(intent);
+    });
+}
+
+private void recents(){
         LinearLayout l=scroll();heading(l,"RECENT LAUNCHES","Recent Apps");
         add(l,text("EaglePort history only. Android controls actual tasks and process closing.",12,MUTED),-2);space(l,8);
         for(String id:prefs.list("history")){AppCatalog.Entry e=entry(id);if(e==null)continue;LinearLayout c=card(l);LinearLayout r=horizontal();r.addView(appIcon(e,false,true),lp(dp(56),dp(50)));r.addView(title(e.label,16),new LinearLayout.LayoutParams(0,-2,1));r.addView(button("Remove",()->{List<String> h=prefs.list("history");h.remove(id);prefs.list("history",h);render("recents");}),lp(dp(85),dp(44)));add(c,r,-2);}
