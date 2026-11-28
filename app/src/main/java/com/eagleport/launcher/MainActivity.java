@@ -57,7 +57,8 @@ public final class MainActivity extends Activity {
       editing,
       keyboardVisible,
       blocked,
-      handledSwipe;
+      handledSwipe,
+      verticalScrolling;
   private float startX, startY;
   private long downAt;
   private int navZone = -1;
@@ -752,6 +753,7 @@ public final class MainActivity extends Activity {
         || y < location[1]
         || x > location[0] + v.getWidth()
         || y > location[1] + v.getHeight()) return false;
+    if (v instanceof ScrollView && v.canScrollVertically(1)) verticalScrolling = true;
     if (v instanceof SeekBar
         || v instanceof EditText
         || v instanceof CompoundButton
@@ -775,6 +777,7 @@ public final class MainActivity extends Activity {
       downAt = SystemClock.uptimeMillis();
       handledSwipe = false;
       navZone = -1;
+      verticalScrolling = false;
       blocked = keyboardVisible || interactiveAt(root, startX, startY);
       if (nav != null && nav.isShown() && prefs.bool("gesture", true)) {
         int[] xy = new int[2];
@@ -795,7 +798,8 @@ public final class MainActivity extends Activity {
               navZone,
               blocked,
               SystemClock.uptimeMillis() - downAt,
-              prefs.num("gesture_threshold", 54));
+              prefs.num("gesture_threshold", 54),
+              verticalScrolling);
       if (next != null) {
         handledSwipe = true;
         MotionEvent cancel = MotionEvent.obtain(event);
@@ -998,7 +1002,7 @@ public final class MainActivity extends Activity {
     label.setMaxLines(2);
     label.setEllipsize(TextUtils.TruncateAt.END);
     label.setPadding(0, dp(3), 0, 0);
-    label.setMinHeight(dp(Math.max(32, prefs.num("label_size", 12) * 2.7f)));
+    label.setMinHeight(dp(Math.max(20, prefs.num("label_size", 12) * 1.5f)));
     add(cell, label, -2);
     cell.setFocusable(true);
     cell.setOnClickListener(v -> launch(entry));
@@ -1349,16 +1353,20 @@ public final class MainActivity extends Activity {
     boolean airplane =
         Settings.Global.getInt(getContentResolver(), Settings.Global.AIRPLANE_MODE_ON, 0) == 1;
     NotificationManager manager = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+    int interruption =
+        manager == null
+            ? NotificationManager.INTERRUPTION_FILTER_UNKNOWN
+            : manager.getCurrentInterruptionFilter();
+    boolean dnd =
+        interruption == NotificationManager.INTERRUPTION_FILTER_PRIORITY
+            || interruption == NotificationManager.INTERRUPTION_FILTER_NONE
+            || interruption == NotificationManager.INTERRUPTION_FILTER_ALARMS;
     String[] state = {
       wifi ? "Connected" : "Android Wi-Fi settings",
       "Android Bluetooth settings",
       mobile ? "Connected" : "Android mobile settings",
       airplane ? "On" : "Off",
-      manager != null
-              && manager.getCurrentInterruptionFilter()
-                  != NotificationManager.INTERRUPTION_FILTER_ALL
-          ? "Active"
-          : "Android sound settings",
+      dnd ? "Active" : "Android sound settings",
       "Android hotspot settings"
     };
     String[] actions = {
@@ -1449,7 +1457,12 @@ public final class MainActivity extends Activity {
     slider.setMax(max - min);
     slider.setProgress(Math.max(0, current - min));
     slider.setProgressTintList(ColorStateList.valueOf(accent));
-    slider.setThumbTintList(ColorStateList.valueOf(accent));
+    GradientDrawable thumb = new GradientDrawable();
+    thumb.setShape(GradientDrawable.OVAL);
+    thumb.setColor(accent);
+    thumb.setStroke(dp(1), Color.WHITE);
+    thumb.setSize(dp(16), dp(16));
+    slider.setThumb(thumb);
     slider.setContentDescription(name);
     add(parent, slider, dp(48));
     slider.setOnSeekBarChangeListener(

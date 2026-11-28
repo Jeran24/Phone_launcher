@@ -3,6 +3,8 @@ package com.eagleport.launcher;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Matrix;
+import android.media.ExifInterface;
 import android.net.Uri;
 import android.util.AtomicFile;
 import java.io.*;
@@ -34,7 +36,7 @@ final class WallpaperStore {
       try (InputStream s = file.openRead()) {
         return BitmapFactory.decodeStream(s, null, o);
       }
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | RuntimeException | OutOfMemoryError e) {
       return null;
     }
   }
@@ -56,6 +58,53 @@ final class WallpaperStore {
       original = BitmapFactory.decodeStream(s, null, o);
     }
     if (original == null) throw new IOException("Image could not be decoded");
+    // Camera photos can carry their orientation in EXIF rather than pixel order.
+    Matrix orientation = new Matrix();
+    try (InputStream s = context.getContentResolver().openInputStream(uri)) {
+      if (s != null) {
+        int value =
+            new ExifInterface(s)
+                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        switch (value) {
+          case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
+            orientation.setScale(-1, 1);
+            break;
+          case ExifInterface.ORIENTATION_ROTATE_180:
+            orientation.setRotate(180);
+            break;
+          case ExifInterface.ORIENTATION_FLIP_VERTICAL:
+            orientation.setScale(1, -1);
+            break;
+          case ExifInterface.ORIENTATION_TRANSPOSE:
+            orientation.setRotate(90);
+            orientation.postScale(-1, 1);
+            break;
+          case ExifInterface.ORIENTATION_ROTATE_90:
+            orientation.setRotate(90);
+            break;
+          case ExifInterface.ORIENTATION_TRANSVERSE:
+            orientation.setRotate(-90);
+            orientation.postScale(-1, 1);
+            break;
+          case ExifInterface.ORIENTATION_ROTATE_270:
+            orientation.setRotate(-90);
+            break;
+          default:
+            break;
+        }
+      }
+    } catch (IOException ignored) {
+      // Formats without EXIF keep the decoder's pixel orientation.
+    }
+    if (!orientation.isIdentity()) {
+      Bitmap rotated =
+          Bitmap.createBitmap(
+              original, 0, 0, original.getWidth(), original.getHeight(), orientation, true);
+      if (rotated != original) {
+        original.recycle();
+        original = rotated;
+      }
+    }
     float scale = Math.min(1f, Math.min(1920f / original.getWidth(), 1920f / original.getHeight()));
     Bitmap resized =
         Bitmap.createScaledBitmap(
@@ -69,7 +118,7 @@ final class WallpaperStore {
       if (!resized.compress(Bitmap.CompressFormat.WEBP, 85, out))
         throw new IOException("Image could not be saved");
       file.finishWrite(out);
-    } catch (IOException | RuntimeException e) {
+    } catch (IOException | RuntimeException | OutOfMemoryError e) {
       if (out != null) file.failWrite(out);
       throw e;
     } finally {

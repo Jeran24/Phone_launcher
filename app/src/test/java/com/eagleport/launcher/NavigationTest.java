@@ -77,4 +77,11 @@ public class NavigationTest {
     assertFalse(UpdateChecker.newer("v0.9", "1.1"));
     assertFalse(UpdateChecker.newer("unknown", "1.1"));
   }
+
+  @Test
+  public void scrollableHomeRetainsVerticalScrollingAndBottomPriority() {
+    assertNull(GestureRouter.resolve("home", 0, -100, -1, false, 200, 54, true));
+    assertEquals("health", GestureRouter.resolve("home", -100, 0, -1, false, 200, 54, true));
+    assertEquals("home", GestureRouter.resolve("home", 0, -100, 1, true, 200, 54, true));
+  }
 }

@@ -4,6 +4,18 @@ package com.eagleport.launcher;
 final class GestureRouter {
   static String resolve(
       String page, float dx, float dy, int zone, boolean blocked, long elapsed, float threshold) {
+    return resolve(page, dx, dy, zone, blocked, elapsed, threshold, false);
+  }
+
+  static String resolve(
+      String page,
+      float dx,
+      float dy,
+      int zone,
+      boolean blocked,
+      long elapsed,
+      float threshold,
+      boolean verticalScrolling) {
     if (elapsed > 650 || elapsed < 0) return null;
     if (zone >= 0) {
       if (dy < -26 && -dy > Math.abs(dx) * 1.35f)
@@ -13,7 +25,8 @@ final class GestureRouter {
     if (blocked) return null;
     if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5f)
       return dx > 0 ? "control" : "health";
-    if (page.equals("home") && dy < -threshold && -dy > Math.abs(dx) * 1.5f) return "library";
+    if (page.equals("home") && !verticalScrolling && dy < -threshold && -dy > Math.abs(dx) * 1.5f)
+      return "library";
     return null;
   }
 }

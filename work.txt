@@ -75,3 +75,105 @@ Unverified until the final emulator run finishes:
 notification permission/dismissal flow, all six device gesture routes, keyboard,
 settings scroll assertion, three Android display sizes, signed reinstall and
 measured PSS/frame statistics. Do not infer these from a successful APK build.
+
+Additional browser verification
+- Actual context-menu interaction adds Camera to Home; recent history removal
+  returns to the real empty state. Photo upload, zero opacity revealing the
+  theme, and photo/shortcut persistence on reload passed with no page errors.
+
+EP-013 delivery status
+- Source is pushed to codex/eagleport-v1.1-final-ui in Jeran24/Phone_launcher.
+- The repository is not a GitHub fork and has only main, so no known parent
+  collaborator/fix target exists. No unrelated branch was overwritten.
+- PR creation was attempted through the GitHub connector and existing Git
+  credential. Connector error: 403 Resource not accessible by integration.
+  Existing credential error: 403 Resource not accessible by personal access
+  token. Source pushes succeeded; PR write permission is unavailable.
+  Review URL: https://github.com/Jeran24/Phone_launcher/compare/main...codex/eagleport-v1.1-final-ui?expand=1
+- No signing keys, passwords, tokens or private configuration were committed.
+- User's pre-existing .gitignore edits remain unstaged and intact.
+
+Android boundaries and production coverage
+- Quick controls open Android settings where direct toggles are restricted.
+  Brightness affects only EaglePort's window. Unsupported settings show an
+  explanatory message; they are not reported as successfully enabled.
+- Notification mirroring is opt-in and local; older low-RAM Android devices may
+  refuse notification-listener binding. Media controls require a compatible
+  active media session and notification access.
+- Recent cards are app identities and launch history, not system screenshots
+  or task/process management. Clearing history never force-stops applications.
+- Secure authentication stays with Android Keyguard. Lock face is a preview.
+- Production updates require the same privately held signing key and a higher
+  versionCode. Ephemeral Actions debug keys do not provide a stable production
+  upgrade certificate. No production release was published with a new key.
+- Physical/OEM controls, notification PendingIntent variants, photo picker
+  formats/EXIF orientation, TalkBack, large system fonts, large app catalogs,
+  prolonged battery use and API26 runtime need additional hardware coverage.
+- No unmeasured frame rate, battery lifetime or RAM budget is promised.
+
+Final review fixes and local policy tests
+- Added a regression test ensuring a scrollable Home keeps upward scrolling,
+  while horizontal page gestures and bottom-zone priority remain available.
+  Scroll ownership ends when there is no more content below the finger.
+- Ten JVM navigation/gesture/version tests passed locally with JUnit4.13.2.
+- Camera EXIF orientation is normalized before saving wallpaper; sampled loads
+  handle memory allocation failure without crashing startup.
+- Do Not Disturb's unknown system state is not displayed as enabled.
+- App labels wrap to their actual text height, retaining two-line support while
+  avoiding unnecessary space that cut the last Home row at default sizes.
+- Smoke tests match Android dialog labels without depending on capitalization,
+  quote remote shell arguments, and check emulator identity before mutations.
+
+Files changed from original base (generated before final evidence commit)
+- .github/workflows/android.yml
+- README.md
+- app/build.gradle
+- app/src/main/AndroidManifest.xml
+- app/src/main/java/com/eagleport/launcher/AppCatalog.java
+- app/src/main/java/com/eagleport/launcher/GestureDiagram.java
+- app/src/main/java/com/eagleport/launcher/GestureRouter.java
+- app/src/main/java/com/eagleport/launcher/Glass.java
+- app/src/main/java/com/eagleport/launcher/MainActivity.java
+- app/src/main/java/com/eagleport/launcher/NavigationState.java
+- app/src/main/java/com/eagleport/launcher/NotificationBridge.java
+- app/src/main/java/com/eagleport/launcher/PerformanceProfile.java
+- app/src/main/java/com/eagleport/launcher/Prefs.java
+- app/src/main/java/com/eagleport/launcher/UpdateChecker.java
+- app/src/main/java/com/eagleport/launcher/WallpaperStore.java
+- app/src/main/res/drawable-nodpi/eagle_approved.png
+- app/src/main/res/drawable/ic_bell.xml
+- app/src/main/res/drawable/ic_bluetooth.xml
+- app/src/main/res/drawable/ic_hotspot.xml
+- app/src/main/res/drawable/ic_mobile.xml
+- app/src/main/res/drawable/ic_moon.xml
+- app/src/main/res/drawable/ic_plane.xml
+- app/src/main/res/drawable/ic_settings.xml
+- app/src/main/res/drawable/ic_up.xml
+- app/src/main/res/drawable/ic_wifi.xml
+- app/src/test/java/com/eagleport/launcher/NavigationTest.java
+- assets/README.md
+- assets/eagle.png
+- assets/icons/apps.webp
+- assets/icons/calendar.webp
+- assets/icons/camera.webp
+- assets/icons/chrome.webp
+- assets/icons/clock.webp
+- assets/icons/files.webp
+- assets/icons/messages.webp
+- assets/icons/music.webp
+- assets/icons/notes.webp
+- assets/icons/phone.webp
+- assets/icons/photos.webp
+- assets/icons/play-store.webp
+- assets/icons/settings.webp
+- assets/icons/telegram.webp
+- assets/icons/tools.webp
+- assets/icons/whatsapp.webp
+- docs/validation.md
+- gradle/wrapper/gradle-wrapper.jar
+- gradle/wrapper/gradle-wrapper.properties
+- gradlew
+- gradlew.bat
+- index.html
+- scripts/android_smoke.py
+- work.txt

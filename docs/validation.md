@@ -7,7 +7,7 @@ are recorded below after the Android smoke flow completes.
 ## Build
 
 JDK 17, checked Gradle 8.9 wrapper, Android Gradle Plugin 8.7.3, compile/target SDK
-35, Build Tools 35.0.0, min SDK 26. The workflow runs nine JVM tests, Android lint
+35, Build Tools 35.0.0, min SDK 26. The workflow runs ten JVM tests, Android lint
 and debug APK assembly, then boots a real API35 x86_64 emulator for UI evidence.
 
 ## Browser preview
@@ -22,7 +22,9 @@ added to the app. Viewports: 480x960, 720x1280, 1080x2400, 320x568, plus desktop
 | Page title and meaningful first screen | Pass |
 | Framework overlays | None; plain native HTML/CSS/JS preview |
 | Relevant console/page errors | None in final local run |
-| App search and recent cards | Pass |
+| App search, recent cards and individual history removal | Pass |
+| App context menu adds a Home shortcut | Pass |
+| Photo upload, zero opacity and photo/shortcut persistence | Pass |
 | Settings slider leaves scroll position unchanged | Pass |
 | Theme/light changes keep the settings page | Pass |
 | Preferences survive reload | Pass |

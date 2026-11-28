@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run against an authorized emulator. Capture real app screens, never fixtures."""
-import json, os, subprocess, time, xml.etree.ElementTree as ET
+import json, os, shlex, subprocess, time, xml.etree.ElementTree as ET
 from pathlib import Path
 OUT=Path(os.environ.get('EAGLEPORT_EVIDENCE','artifacts/android'))
 OUT.mkdir(parents=True,exist_ok=True)
@@ -9,7 +9,7 @@ results=[]
 def adb(*args, check=True):
     return subprocess.run(['adb',*map(str,args)],check=check,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
 
-def shell(*args):return adb('shell',*args).decode(errors='replace')
+def shell(*args):return adb('shell',shlex.join(map(str,args))).decode(errors='replace')
 def screen(name):
     time.sleep(.6)
     (OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
@@ -23,8 +23,8 @@ def nodes():
     raise AssertionError('Android UI hierarchy was not ready: '+raw[:200].decode(errors='replace'))
 def find(text, partial=False):
     for node in nodes().iter('node'):
-        value=node.get('text','')
-        if (text in value if partial else text==value):return node
+        value=node.get('text','').casefold(); wanted=text.casefold()
+        if (wanted in value if partial else wanted==value):return node
     return None
 def tap(text, partial=False, scroll=False):
     import re
@@ -53,8 +53,6 @@ def main():
     shell('wm','size','480x960');shell('wm','density','200')
     shell('settings','put','system','screen_off_timeout','1800000')
     shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
-    # Only emulator data is cleared, never an attached user's launcher preferences.
-    assert 'emulator' in shell('getprop','ro.product.model').lower() or shell('getprop','ro.kernel.qemu').strip()=='1','Refuse to clear data on a physical phone'
     shell('pm','clear',PACKAGE);start();expect('Welcome to EaglePort OS');screen('01-welcome')
     tap('Continue',True,True);expect('Six simple gestures');screen('02-gesture-guide')
     tap('Continue',True,True);expect('Choose your atmosphere')
@@ -136,6 +134,20 @@ def main():
     shell('input','keyevent','KEYCODE_HOME');time.sleep(.7)
     assert PACKAGE in shell('dumpsys','activity','activities')
     results.append({'assertion':'default launcher selection through Android','result':'pass'})
+    # Reopenable onboarding and the remaining native pages, with real Back history.
+    swipe(420,410,70,410);expect('Phone Status')
+    tap('Launcher Settings',True,True)
+    tap('Welcome & Gesture Guide',True,True);expect('Welcome to EaglePort OS')
+    screen('11-reopened-welcome')
+    tap('Return to Launcher Settings',True,True)
+    expect('Welcome & Gesture Guide')
+    results.append({'assertion':'settings guide reopens and returns to the same settings position','result':'pass'})
+    tap('Watch-style lock preview',True,True);expect('Watch-style lock face')
+    screen('12-lock-preview');shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
+    tap('Recovery',True,True);expect('Recovery');screen('13-recovery')
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
+    # Re-enter Home through the actual Android Home intent before size measurements.
+    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
     for width,height,density in [(480,960,200),(720,1280,280),(1080,2400,420)]:
         shell('wm','size',f'{width}x{height}');shell('wm','density',density);time.sleep(1);start();screen(f'home-{width}x{height}')
         (OUT/f'memory-{width}x{height}.txt').write_text(shell('dumpsys','meminfo',PACKAGE))
@@ -145,6 +157,8 @@ def main():
     assert 'FATAL EXCEPTION' not in logs,logs
     results.append({'assertion':'no fatal Android runtime exceptions','result':'pass'})
 
+# Refuse before changing resolution, settings, app data, or taking screenshots.
+assert shell('getprop','ro.kernel.qemu').strip()=='1' or shell('getprop','ro.boot.qemu').strip()=='1', 'This smoke driver only operates on an Android emulator'
 try:main()
 finally:
     screen('last-state')
