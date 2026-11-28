@@ -67,12 +67,20 @@ def main():
     swipe(420,410,70,410);expect('Phone Status');screen('04-phone-status')
     tap('Launcher Settings',True,True);expect('Launcher Settings');screen('05-settings')
     # A settings edit must preserve the same scroll offset and preference on relaunch.
-    tap('Home icon size (dp)',True,True)
-    before=[n.get('bounds') for n in nodes().iter('node') if 'Home icon size' in n.get('text','')]
-    # Adjust the first fully visible slider by its accessibility label.
     import re
-    root=nodes()
-    slider=next(n for n in root.iter('node') if n.get('class')=='android.widget.SeekBar' and 'Home icon size' in n.get('content-desc',''))
+    # Ensure the complete slider is visible, rather than stopping at its label.
+    slider=None
+    for attempt in range(18):
+        root=nodes()
+        for node in root.iter('node'):
+            if node.get('class')=='android.widget.SeekBar' and 'Home icon size' in node.get('content-desc',''):
+                bounds=list(map(int,re.findall(r'\d+',node.get('bounds'))))
+                if len(bounds)==4 and bounds[3]-bounds[1]>=40 and bounds[3]<870:
+                    slider=node;break
+        if slider is not None:break
+        swipe(240,730,240,420)
+    assert slider is not None,'Home icon slider was not visible'
+    before=[n.get('bounds') for n in root.iter('node') if 'Home icon size' in n.get('text','')]
     x1,y1,x2,y2=map(int,re.findall(r'\d+',slider.get('bounds')))
     shell('input','tap',int(x1+(x2-x1)*.8),(y1+y2)//2)
     after=[n.get('bounds') for n in nodes().iter('node') if 'Home icon size' in n.get('text','')]
