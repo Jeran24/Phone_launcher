@@ -49,7 +49,7 @@ public final class MainActivity extends Activity {
   private GridView libraryGrid;
   private AppAdapter libraryAdapter;
   private String page = "home", libraryQuery = "";
-  private int libraryPosition, base, accent, foreground, muted, homePage;
+  private int libraryPosition, base, accent, foreground, muted, homePage, homeVisibleCount;
   private boolean alive = true,
       resumed,
       scanning,
@@ -109,6 +109,7 @@ public final class MainActivity extends Activity {
       welcomeStep = state.getInt("welcome_step");
       libraryQuery = state.getString("query", "");
       libraryPosition = state.getInt("library_position");
+      scrollPositions.put(current,state.getInt("page_scroll",0));
     } else if (firstWelcome) navigation.go("welcome");
     else if (interruptedStartup) navigation.go("recovery");
     render(navigation.current());
@@ -186,6 +187,7 @@ public final class MainActivity extends Activity {
     out.putInt("welcome_step", welcomeStep);
     out.putString("query", libraryQuery);
     out.putInt("library_position", libraryPosition);
+    out.putInt("page_scroll",pageScroll==null?0:pageScroll.getScrollY());
     super.onSaveInstanceState(out);
   }
 
@@ -660,7 +662,7 @@ public final class MainActivity extends Activity {
           cell.addView(
               line,
               new FrameLayout.LayoutParams(
-                  dp(prefs.num("indicator_size", 88)), dp(5), Gravity.CENTER));
+                  dp(Math.min(prefs.num("indicator_size",88),Math.max(48,(widthDp()-24)/3-8))), dp(5), Gravity.CENTER));
         }
       } else {
         TextView label = text(new String[] {"‹", "⌂", "▢"}[i], 24, foreground);
@@ -890,6 +892,7 @@ public final class MainActivity extends Activity {
       AppCatalog.Entry e = entry(id);
       if (e != null) selected.add(e);
     }
+    homeVisibleCount=selected.size();
     int pageSize = 6, pages = Math.max(1, (selected.size() + pageSize - 1) / pageSize);
     homePage = Math.min(homePage, pages - 1);
     int from = homePage * pageSize, to = Math.min(from + pageSize, selected.size());
@@ -961,7 +964,7 @@ public final class MainActivity extends Activity {
   }
 
   private View appIcon(AppCatalog.Entry entry, String where, boolean honey) {
-    int size = iconDp(where, where.equals("home") ? prefs.list("home_apps").size() : 0);
+    int size = iconDp(where, where.equals("home") ? homeVisibleCount : 0);
     int columns =
         where.equals("dock")
             ? Math.max(1, prefs.list("dock_apps").size())
@@ -999,7 +1002,7 @@ public final class MainActivity extends Activity {
 
   private int columns(String where, int count) {
     if (!prefs.bool("adaptive_layout", true))
-      return Math.max(2, Math.min(8, prefs.num("columns", 3)));
+      return Math.max(2,Math.min((int)((widthDp()-36)/56),Math.min(8,prefs.num("columns",3))));
     int size = iconDp(where, 0);
     int columns = Math.max(2, Math.min(8, (int) ((widthDp() - 36) / (size + 26))));
     if (where.equals("home")) columns = Math.min(3, columns);
@@ -1971,6 +1974,7 @@ public final class MainActivity extends Activity {
     toggle.setOnCheckedChangeListener(
         (view, checked) -> {
           prefs.put(key, checked);
+          if(key.equals("gesture")){root.removeView(nav);bottom();applyInsets();}
           if (key.equals("feature_notifications")) {
             if (!checked) {
               NotificationBridge.release();
@@ -1994,6 +1998,7 @@ public final class MainActivity extends Activity {
         prefs.num(key, value),
         number -> {
           prefs.put(key, number);
+          if(key.equals("indicator_size")&&prefs.bool("gesture",true)&&nav!=null){View line=((FrameLayout)nav.getChildAt(1)).getChildAt(0);ViewGroup.LayoutParams params=line.getLayoutParams();params.width=dp(Math.min(number,Math.max(48,(widthDp()-24)/3-8)));line.setLayoutParams(params);}
           if (live) applyLive();
         });
   }
