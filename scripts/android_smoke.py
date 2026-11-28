@@ -14,8 +14,13 @@ def screen(name):
     time.sleep(.6)
     (OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
 def nodes():
-    shell('uiautomator','dump','/sdcard/eagleport-window.xml')
-    return ET.fromstring(adb('exec-out','cat','/sdcard/eagleport-window.xml'))
+    for attempt in range(6):
+        shell('rm','-f','/sdcard/eagleport-window.xml')
+        shell('uiautomator','dump','--compressed','/sdcard/eagleport-window.xml')
+        raw=adb('exec-out','cat','/sdcard/eagleport-window.xml',check=False)
+        try:return ET.fromstring(raw)
+        except ET.ParseError:time.sleep(.6)
+    raise AssertionError('Android UI hierarchy was not ready: '+raw[:200].decode(errors='replace'))
 def find(text, partial=False):
     for node in nodes().iter('node'):
         value=node.get('text','')
@@ -32,10 +37,14 @@ def tap(text, partial=False, scroll=False):
         if scroll:shell('input','swipe',240,730,240,300,250);time.sleep(.3)
     raise AssertionError('Missing control: '+text)
 def expect(text,partial=False):
-    assert find(text,partial) is not None,'Missing visible text '+text
+    found=False
+    for attempt in range(4):
+        if find(text,partial) is not None:found=True;break
+        time.sleep(.5)
+    assert found,'Missing visible text '+text
     results.append({'assertion':text,'result':'pass'})
 def swipe(x1,y1,x2,y2):shell('input','swipe',x1,y1,x2,y2,260);time.sleep(.5)
-def start():shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(1)
+def start():shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(2)
 
 def main():
     shell('wm','size','480x960');shell('wm','density','200')

@@ -11,14 +11,34 @@ final class Glass {
         return Color.rgb((int)(Color.red(a)*(1-t)+Color.red(b)*t),(int)(Color.green(a)*(1-t)+Color.green(b)*t),(int)(Color.blue(a)*(1-t)+Color.blue(b)*t));
     }
     static int alpha(int c,int a) { return (c&0xffffff)|(Math.max(0,Math.min(255,a))<<24); }
-    static GradientDrawable panel(int base,int accent,float radius,boolean lite) {
-        return panel(base,accent,radius,lite?100:70,55,true);
+    static Drawable panel(int base,int accent,float radius,boolean lite) {
+        return panel(base,accent,radius,lite?100:72,62,true);
     }
-    static GradientDrawable panel(int base,int accent,float radius,int opacity,int border,boolean effects) {
-        int a=Math.round(opacity*2.55f);
-        GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            new int[]{alpha(blend(base,Color.WHITE,effects?.24f:.1f),a),alpha(blend(base,accent,.24f),a),alpha(blend(base,accent,.10f),Math.min(255,a+25))});
-        d.setCornerRadius(radius); d.setStroke(Math.max(1,Math.round(radius/22)),alpha(blend(accent,Color.WHITE,.55f),Math.round(border*2.55f))); return d;
+    static Drawable panel(int base,int accent,float radius,int opacity,int border,boolean effects) {
+        return new Panel(base,accent,radius,opacity,border,effects);
+    }
+    /** Lightweight layered gradients produce the reference's bright glass rim. */
+    static final class Panel extends Drawable {
+        private final Paint paint=new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int base,accent,opacity,border;private final float radius;private final boolean effects;
+        Panel(int base,int accent,float radius,int opacity,int border,boolean effects){this.base=base;this.accent=accent;this.radius=radius;this.opacity=opacity;this.border=border;this.effects=effects;}
+        @Override public void draw(Canvas canvas){
+            RectF bounds=new RectF(getBounds());bounds.inset(1,1);float w=bounds.width(),h=bounds.height();if(w<=0||h<=0)return;
+            int a=Math.round(opacity*2.55f);Path clip=new Path();clip.addRoundRect(bounds,radius,radius,Path.Direction.CW);canvas.save();canvas.clipPath(clip);
+            paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);
+            paint.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{alpha(blend(base,Color.WHITE,effects?.25f:.09f),a),alpha(blend(base,accent,.21f),a),alpha(blend(base,accent,.1f),Math.min(255,a+25))},new float[]{0,.45f,1},Shader.TileMode.CLAMP));canvas.drawRect(bounds,paint);
+            if(effects){
+                paint.setShader(new RadialGradient(bounds.left+w*.05f,bounds.top,w*.85f,new int[]{alpha(Color.WHITE,55),alpha(Color.WHITE,0)},null,Shader.TileMode.CLAMP));canvas.drawRect(bounds,paint);
+                paint.setShader(new RadialGradient(bounds.right,bounds.bottom,w*.7f,new int[]{alpha(accent,85),alpha(accent,0)},null,Shader.TileMode.CLAMP));canvas.drawRect(bounds,paint);
+                paint.setShader(new RadialGradient(bounds.centerX(),bounds.bottom+5,w*.45f,new int[]{alpha(accent,125),alpha(accent,0)},null,Shader.TileMode.CLAMP));canvas.drawRect(bounds,paint);
+            }
+            paint.setShader(null);canvas.restore();paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,radius/18));
+            int line=Math.round(border*2.55f);paint.setShader(new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{alpha(Color.WHITE,line),alpha(accent,line),alpha(Color.WHITE,line/2),alpha(accent,line)},null,Shader.TileMode.CLAMP));canvas.drawRoundRect(bounds,radius,radius,paint);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
+        }
+        @Override public void setAlpha(int value){}
+        @Override public void setColorFilter(ColorFilter filter){}
+        @Override public int getOpacity(){return PixelFormat.TRANSLUCENT;}
+        @Override public void getOutline(Outline outline){outline.setRoundRect(getBounds(),radius);}
     }
     static final class Wall extends Drawable {
         final int base,accent; final Bitmap image; final boolean fit,effects; final int tint,opacity;
@@ -59,7 +79,7 @@ final class Glass {
             super.onDraw(c);float d=Math.min(getWidth(),getHeight()),cx=getWidth()/2f,cy=getHeight()/2f;
             RectF ring=new RectF(cx-d*.41f,cy-d*.41f,cx+d*.41f,cy+d*.41f);
             paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(d*.055f);paint.setStrokeCap(Paint.Cap.ROUND);paint.setColor(alpha(accent,45));c.drawOval(ring,paint);
-            paint.setShader(new SweepGradient(cx,cy,new int[]{0xff04eb9d,accent,0xff04eb9d},null));
+            paint.setColor(Color.WHITE);paint.setShader(new SweepGradient(cx,cy,new int[]{0xff04eb9d,accent,0xff04eb9d},null));
             c.drawArc(ring,-90,Math.max(0,percent)*3.6f,false,paint);paint.setShader(null);paint.setStyle(Paint.Style.FILL);paint.setColor(foreground);paint.setTextAlign(Paint.Align.CENTER);paint.setTypeface(Typeface.create("sans-serif",Typeface.BOLD));paint.setTextSize(d*.24f);
             c.drawText(percent<0?"—":percent+"%",cx,cy+d*.05f,paint);paint.setTextSize(d*.085f);paint.setTypeface(Typeface.DEFAULT);c.drawText("BATTERY",cx,cy+d*.22f,paint);
         }
