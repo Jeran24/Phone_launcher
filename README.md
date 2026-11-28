@@ -1,54 +1,114 @@
-# EaglePort OS — native Android preview
+# EaglePort OS v1.1 — Ocean Glass
 
-A Java / Android Views launcher for Android 8–11 and the Tecno POP 5 GO (BD1), using no third-party runtime libraries, no WebView, no custom keyboard, and no always-running service.
+Native Java / Android Views launcher for Android 8.0 and newer (API 26–35).
+Application ID: `com.eagleport.launcher`. No WebView or custom keyboard.
 
-## Build on Windows
-Install Android Studio (SDK Manager: Android SDK Platform 35 and Android SDK Build-Tools 35.0.0), JDK 17, and Gradle 8.9. Add Gradle to PATH. Set JAVA_HOME and ANDROID_HOME to your actual installation paths. If Android Studio has generated local.properties with sdk.dir, that also works.
+## Build and download
 
-```powershell
-git clone https://github.com/wolfrax460/phone_launcher.git
+GitHub Actions builds development branches and pull requests with **Java 17,
+Gradle 8.9, Android SDK 35, Build Tools 35.0.0**. Download the
+`EaglePort-v1.1-debug` artifact from a successful [Actions run](https://github.com/Jeran24/phone_launcher/actions).
+The artifact contains `app-debug.apk`. The emulator job uploads actual Android
+screenshots, UI assertions, logcat, memory and frame statistics separately.
+
+For a local build, install JDK 17 and Android SDK 35, set `ANDROID_HOME`, and run:
+
+```sh
+git clone https://github.com/Jeran24/phone_launcher.git
 cd phone_launcher
-java -version
-gradle --version
-gradle assembleDebug
+git checkout codex/eagleport-v1.1-final-ui
+./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 ```
 
-APK: app/build/outputs/apk/debug/app-debug.apk.
-Optional: run `gradle wrapper --gradle-version 8.9` locally to generate wrapper files, then `.\gradlew.bat assembleDebug`. This repo does not include a wrapper JAR.
+The checked-in wrapper pins Gradle **8.9** with a SHA-256 distribution check; the Android Gradle Plugin is **8.7.3**. APK output:
+`app/build/outputs/apk/debug/app-debug.apk`. Android Studio can open this directory.
+The repository does not require third-party runtime libraries.
 
-Install with the standard Android package installer, or with platform-tools and an authorized USB connection:
-```powershell
-adb devices
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
+## Install
 
-Open EaglePort and test it as an ordinary app first. Settings > Default launcher lets Android ask you to choose a Home app. Keep the original Tecno launcher installed. Use Android Settings > Apps > Default apps > Home app to return to it.
+1. Download and unzip the debug APK artifact. Open the APK using Android's package
+   installer, granting installation approval to your chosen file manager if asked.
+2. Or use an authorized USB connection: `adb install -r app-debug.apk`.
+3. Complete or skip optional welcome steps. Choose **Default launcher** in
+   Launcher Settings to select EaglePort through Android's Home app selector.
+4. Keep your previous launcher installed. Android Settings → Apps → Default apps
+   → Home app lets you switch back.
 
-## Controls
-- Swipe up on Home: searchable library. Swipe left: launcher settings. Swipe right: Device Center. Swipe down: Control Center.
-- Hold app icons to add/remove Home or Dock shortcuts. Home supports 36 shortcuts across pages, Dock supports four.
-- Gesture mode: only a center line is drawn, with invisible left/center/right upward swipe zones. Android's own navigation may reappear on system gestures or while the keyboard is open.
-- Library Grid/Honeycomb, theme, accent, photo wallpaper (fit/fill and optional tint), and shortcuts persist in private storage.
-- The keyboard is the existing Android input method.
-- Device Center reads real battery level, battery temperature, available RAM and storage. No invented battery runtime or weather readings.
-- Control Center links to Android's Wi-Fi/Bluetooth/network/DND settings where direct control is restricted. Brightness is launcher-window only; media volume uses the system audio API.
-- Recent Apps is launcher launch history, not Android's real task switcher. Removing entries does not kill apps. Android manages the real lock screen, power button, shade and global navigation.
+The debug APK is a development build. Production releases require your private,
+stable signing key. CI debug signing keys are ephemeral and cannot guarantee
+updates between different Actions runs. Do not uninstall an existing installation
+to work around a signature mismatch if you need to retain its settings.
 
-## In-place updates
-Settings > Check for launcher updates opens the repository's Releases page. This is a manual update path, not an automatic installer. Install a compatible APK over the existing app. Do not uninstall or clear storage. Keep applicationId com.eagleport.launcher, the same signing certificate and monotonically increasing versionCode. Keep the eagleport_settings SharedPreferences file and wallpaper-v1.webp file stable. Schema changes must be additive or migrated in place. Test upgrade before release.
+## Six gestures
 
-For a consistent debug update use the same development machine and its debug keystore. For releases create and securely back up a dedicated private signing key before the first release:
-```powershell
-keytool -genkeypair -v -keystore eagleport-release.jks -alias eagleport -keyalg RSA -keysize 2048 -validity 10000
-```
-Create signing.properties locally (never commit it) using storeFile=eagleport-release.jks, storePassword, keyAlias=eagleport, keyPassword. Set a higher versionCode in app/build.gradle on subsequent releases and run gradle assembleRelease. Do not switch from a debug-signed installation to a release-signed update expecting the data to survive; signatures differ.
+| Gesture inside EaglePort | Action |
+| --- | --- |
+| Swipe left | Phone Status |
+| Swipe right from any launcher page | Control Center |
+| Swipe up in the main area on Home | App Library |
+| Swipe up from the bottom-left zone | Previous launcher page |
+| Swipe up from the bottom-center zone | Home |
+| Swipe up from the bottom-right zone | Recent Apps |
 
-## Validation
-No physical Tecno test or local Android SDK build has been completed. Treat this as an alpha.
-1. Build and install; verify stock Home remains accessible.
-2. Verify gestures, keyboard, library search, long-press shortcut editing, all themes, wallpaper fit/fill and restarts.
-3. Set a custom wallpaper and home shortcuts, build an update with versionCode 2 and identical signing key, install -r and confirm the settings survive.
-4. Use `adb shell dumpsys meminfo com.eagleport.launcher` after cold startup, library search and repeated app switching. Check logcat for crashes, ANRs and memory pressure. Test reboot and recovery.
-5. Target launcher PSS under 60 MB, but this is not measured or guaranteed.
+Bottom zones sit above Android's reserved system navigation inset. The central
+indicator has no surrounding rectangle. Android's bars can reappear with a system
+edge swipe. These gestures apply to EaglePort, never unrelated applications.
+Sliders, switches, text fields, keyboard, long presses and the recent-card carousel
+retain their normal interactions. Accessible bottom-zone taps are also supported.
+Back keeps real page history: Phone Status → Launcher Settings → Welcome Guide →
+Back returns through the same pages.
 
-The interactive HTML prototype remains at index.html; native Android screens are an approximation, not pixel-identical.
+## Features
+
+- Real installed apps, asynchronous cached icons, searchable scrolling library,
+  grid or staggered honeycomb arrangement, adaptive columns and adjustable sizes.
+- Long press an app to add/remove Home or Dock shortcuts or open Android app info.
+  Home supports 36 shortcuts across pages; the dock supports four.
+- Logo visibility, five color themes, custom accent, light appearance, glass
+  opacity/rim intensity, photo wallpaper, opacity, fit/crop and tint.
+- Settings switches, sliders and colors update in place; preferences and scroll
+  position survive navigation and compatible signed updates.
+- Eight welcome steps, six illustrated gesture lessons and both developers' names.
+- Real battery/charging/temperature/health, RAM, storage, Android and device model.
+- Supported Android connectivity/settings panels, media volume, launcher-window
+  brightness and available media session transport controls.
+- Optional local notification mirroring with Android approval, real active cards,
+  notification opening, eligible dismissal and live updates. Disable mirroring in
+  Launcher Settings or revoke Android's notification access. Notification content
+  is never stored or uploaded by EaglePort.
+- Recent Apps is launch history with app identity cards and individual removal.
+  Clearing it does not close applications or manage Android system tasks.
+- Lite, Balanced, Rich and Custom performance profiles. Hardware/memory signals,
+  bounded icon caches, sampled wallpapers, reduced-motion support and optional
+  wallpaper blur on Android 12+. Custom feature switches apply in Custom Mode;
+  animation, widget and background preferences also reduce preset effects.
+- Watch-inspired lock face **preview**; Android Keyguard handles real security.
+- Official update metadata from [Jeran24/Releases](https://github.com/Jeran24/Releases/releases),
+  recovery and safe appearance reset. Downloads/installations use Android approval.
+
+## Preview and verification
+
+Open `index.html` with its `assets/` folder, or run `python3 -m http.server 4173`.
+The browser preview uses sample app artwork from the existing prototype; the APK
+uses installed Android icons. Browser system controls explain their APK behavior.
+The browser's Battery API is used only where available. No fake notifications,
+hardware statistics or live task screenshots are supplied.
+
+See `work.txt` for milestone evidence, limitations and remaining risks, and
+`docs/validation.md` for the device/browser verification record and visual comparison.
+Run device smoke checks only on a disposable emulator: `python3 scripts/android_smoke.py`.
+The script deliberately refuses to clear data on a physical phone.
+
+## Compatible updates and signing
+
+Keep `com.eagleport.launcher`, the release signing certificate,
+`eagleport_settings`, existing shortcut keys, and `wallpaper-v1.webp` stable.
+Version code is 11; future updates must use a higher version code. Do not clear
+storage or uninstall when upgrading. Preference schema changes are additive.
+
+For a release, configure a local ignored `signing.properties` file with
+`storeFile`, `storePassword`, `keyAlias`, and `keyPassword`, then run
+`./gradlew assembleRelease`. Keep keys and passwords outside Git. The configured
+release build uses those credentials when present; without them the release APK
+is unsigned. Official publication and production signing are separate from CI
+verification artifacts.
