@@ -22,7 +22,7 @@ final class PerformanceProfile {
     boolean feature(String key) {
         if (name.equals("custom")) return prefs.bool("feature_" + key, !key.equals("blur"));
         if (key.equals("blur")) return name.equals("rich");
-        if (key.equals("animations") || key.equals("recent_animations") || key.equals("background")) return !lite;
+        if (key.equals("animations") || key.equals("recent_animations") || key.equals("background")) return !lite && prefs.bool("feature_" + key, true);
         if (key.equals("high_quality")) return name.equals("rich");
         return true;
     }
