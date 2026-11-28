@@ -40,3 +40,38 @@ EP-002–EP-011 implementation (awaiting build/runtime verification)
 - Retained stable application ID, preference file, shortcut keys, wallpaper file.
 - CI now builds development branches and PRs with JDK17, Gradle8.9, SDK35,
   unit tests, Android lint and APK artifacts. Added gesture/history/version tests.
+
+EP-012 verification record — in progress
+- First CI compile found an ambiguous MediaController import; fixed by importing
+  android.media.session.MediaController explicitly.
+- Lint found NotificationManager permission query requires API27; added API26
+  enabled-listener lookup while retaining direct API27+ checks.
+- CI run 46171628314 successfully ran testDebugUnitTest, lintDebug, assembleDebug.
+  APK and test/lint reports are real Actions artifacts, not simulated builds.
+- Emulator initially completed all welcome steps, Home and Phone Status. The
+  smoke driver had an exact-text mismatch on the decorated Settings button;
+  corrected. A later run revealed Android's first-use full-screen education
+  overlay; the driver now accepts the real system 'Got it' prompt.
+- UIAutomator hierarchy reads now retry while Android's hierarchy is not ready.
+- Visual inspection of actual API35 screenshots identified font-dependent bell
+  artwork and a duplicate native navigation bar. Replaced controls with vector
+  icons; transient immersive navigation retains reserved system gesture insets.
+- Improved layered glass rims and highlights, battery ring opacity and Home's
+  scrolling content measurement; no reference screenshot is used as UI.
+- Local Playwright/Chrome browser QA passed: title/nonblank page, no relevant
+  console errors, six synthetic pointer-event gesture routes, app search, recent
+  card launch/remove, in-place settings scroll preservation, preference reload,
+  and 480x960 / 720x1280 / 1080x2400 / 320x568 viewports with no horizontal overflow.
+  Browser screenshots were visually inspected against the supplied Home and
+  Control Center direction. Built-in IAB failed with a tool timeout; local Chrome
+  was used. Browser data is explicitly a preview, not Android test evidence.
+- Added official Gradle8.9 wrapper plus SHA256 distribution verification. This
+  workspace's filesystem ignores executable chmod changes, so the executable
+  bit was explicitly recorded with git update-index. CI tests the wrapper.
+- Reformatted Java source for review. Documentation includes installation,
+  update signing constraints, gesture behavior, privacy and Android restrictions.
+
+Unverified until the final emulator run finishes:
+notification permission/dismissal flow, all six device gesture routes, keyboard,
+settings scroll assertion, three Android display sizes, signed reinstall and
+measured PSS/frame statistics. Do not infer these from a successful APK build.
