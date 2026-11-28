@@ -44,7 +44,8 @@ def expect(text,partial=False):
     assert found,'Missing visible text '+text
     results.append({'assertion':text,'result':'pass'})
 def swipe(x1,y1,x2,y2):shell('input','swipe',x1,y1,x2,y2,260);time.sleep(.5)
-def start():shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(2)
+def start():
+    shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(2)
     # Android's first-use immersive-mode education is a real system overlay.
     if find('Got it') is not None:tap('Got it');time.sleep(.5)
 
