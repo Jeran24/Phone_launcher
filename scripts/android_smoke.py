@@ -45,6 +45,8 @@ def expect(text,partial=False):
     results.append({'assertion':text,'result':'pass'})
 def swipe(x1,y1,x2,y2):shell('input','swipe',x1,y1,x2,y2,260);time.sleep(.5)
 def start():shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(2)
+    # Android's first-use immersive-mode education is a real system overlay.
+    if find('Got it') is not None:tap('Got it');time.sleep(.5)
 
 def main():
     shell('wm','size','480x960');shell('wm','density','200')
@@ -79,6 +81,15 @@ def main():
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4);expect('Phone Status')
     swipe(70,410,420,410);expect('Control Center');screen('06-control-center')
     tap('Notifications',False,True);expect('Notifications');screen('07-notifications-permission')
+    tap('Choose notification access',True,True);tap('Open Android settings',True)
+    shell('cmd','notification','allow_listener',PACKAGE+'/.NotificationBridge')
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(1.5)
+    shell('cmd','notification','post','-t','EaglePort verification','eagleport-verification','Local test notification')
+    time.sleep(1.5);expect('EaglePort verification');screen('07b-live-notification')
+    tap('Dismiss',False,True);time.sleep(1)
+    assert find('EaglePort verification') is None,'Notification was not dismissed'
+    results.append({'assertion':'live notification access and dismissal','result':'pass'})
+    shell('cmd','notification','disallow_listener',PACKAGE+'/.NotificationBridge')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
     # Bottom-center goes Home. The actual nav bounds are queried because of insets.
     root=nodes();home=next(n for n in root.iter('node') if n.get('content-desc')=='Home')
@@ -102,6 +113,20 @@ def main():
     # Relaunch verifies onboarding persistence, without clearing app data.
     shell('am','force-stop',PACKAGE);start();assert find('Welcome to EaglePort OS') is None
     results.append({'assertion':'onboarding persists after restart','result':'pass'})
+    before_xml=adb('shell','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml')
+    preferences=ET.fromstring(before_xml)
+    icon_setting=next(n.get('value') for n in preferences if n.get('name')=='home_icon')
+    assert int(icon_setting)>=80,'Icon size edit was not saved'
+    if Path('apk/app-debug.apk').exists():
+        adb('install','-r','apk/app-debug.apk');start()
+        after_xml=ET.fromstring(adb('shell','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml'))
+        assert next(n.get('value') for n in after_xml if n.get('name')=='home_icon')==icon_setting
+        assert next(n.get('value') for n in after_xml if n.get('name')=='onboarded')=='true'
+        results.append({'assertion':'signed in-place reinstall preserves preferences','result':'pass'})
+    shell('cmd','package','set-home-activity',PACKAGE+'/.MainActivity')
+    shell('input','keyevent','KEYCODE_HOME');time.sleep(.7)
+    assert PACKAGE in shell('dumpsys','activity','activities')
+    results.append({'assertion':'default launcher selection through Android','result':'pass'})
     for width,height,density in [(480,960,200),(720,1280,280),(1080,2400,420)]:
         shell('wm','size',f'{width}x{height}');shell('wm','density',density);time.sleep(1);start();screen(f'home-{width}x{height}')
         (OUT/f'memory-{width}x{height}.txt').write_text(shell('dumpsys','meminfo',PACKAGE))

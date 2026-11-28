@@ -2,19 +2,18 @@ package com.eagleport.launcher;
 
 /** Pure gesture policy. Distances are density-independent pixels. */
 final class GestureRouter {
-    static String resolve(String page, float dx, float dy, int zone, boolean blocked,
-                          long elapsed, float threshold) {
-        if (elapsed > 650 || elapsed < 0) return null;
-        if (zone >= 0) {
-            if (dy < -26 && -dy > Math.abs(dx) * 1.35f)
-                return new String[]{"back", "home", "recents"}[Math.min(zone, 2)];
-            return null;
-        }
-        if (blocked) return null;
-        if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5f)
-            return dx > 0 ? "control" : "health";
-        if (page.equals("home") && dy < -threshold && -dy > Math.abs(dx) * 1.5f)
-            return "library";
-        return null;
+  static String resolve(
+      String page, float dx, float dy, int zone, boolean blocked, long elapsed, float threshold) {
+    if (elapsed > 650 || elapsed < 0) return null;
+    if (zone >= 0) {
+      if (dy < -26 && -dy > Math.abs(dx) * 1.35f)
+        return new String[] {"back", "home", "recents"}[Math.min(zone, 2)];
+      return null;
     }
+    if (blocked) return null;
+    if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5f)
+      return dx > 0 ? "control" : "health";
+    if (page.equals("home") && dy < -threshold && -dy > Math.abs(dx) * 1.5f) return "library";
+    return null;
+  }
 }
