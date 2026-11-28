@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Run against an authorized emulator. Capture real app screens, never fixtures."""
-import json, os, shlex, subprocess, time, xml.etree.ElementTree as ET
+import json, os, re, shlex, subprocess, time, xml.etree.ElementTree as ET
 from pathlib import Path
 OUT=Path(os.environ.get('EAGLEPORT_EVIDENCE','artifacts/android'))
 OUT.mkdir(parents=True,exist_ok=True)
@@ -18,7 +18,13 @@ def nodes():
         shell('rm','-f','/sdcard/eagleport-window.xml')
         shell('uiautomator','dump','--compressed','/sdcard/eagleport-window.xml')
         raw=adb('exec-out','cat','/sdcard/eagleport-window.xml',check=False)
-        try:return ET.fromstring(raw)
+        try:
+            tree=ET.fromstring(raw)
+            cling=next((n for n in tree.iter('node') if n.get('package')=='android' and n.get('resource-id')=='android:id/ok' and n.get('text','').casefold()=='got it'),None)
+            if cling is not None:
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',cling.get('bounds')))
+                shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.5);continue
+            return tree
         except ET.ParseError:time.sleep(.6)
     raise AssertionError('Android UI hierarchy was not ready: '+raw[:200].decode(errors='replace'))
 def find(text, partial=False):
@@ -50,6 +56,7 @@ def start():
     if find('Got it') is not None:tap('Got it');time.sleep(.5)
 
 def main():
+    shell('settings','put','secure','immersive_mode_confirmations','confirmed')
     shell('wm','size','480x960');shell('wm','density','200')
     shell('settings','put','system','screen_off_timeout','1800000')
     shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
