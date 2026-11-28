@@ -23,6 +23,7 @@ final class PerformanceProfile {
   }
 
   boolean feature(String key) {
+    if (key.equals("widgets")) return prefs.bool("feature_widgets", true);
     if (name.equals("custom")) return prefs.bool("feature_" + key, !key.equals("blur"));
     if (key.equals("blur")) return name.equals("rich");
     if (key.equals("animations") || key.equals("recent_animations") || key.equals("background"))

@@ -81,7 +81,7 @@ Back returns through the same pages.
 - Lite, Balanced, Rich and Custom performance profiles. Hardware/memory signals,
   bounded icon caches, sampled wallpapers, reduced-motion support and optional
   wallpaper blur on Android 12+. Custom feature switches apply in Custom Mode;
-  animation preferences and notification consent also apply independently.
+  animation, widget and background preferences also reduce preset effects.
 - Watch-inspired lock face **preview**; Android Keyguard handles real security.
 - Official update metadata from [Jeran24/Releases](https://github.com/Jeran24/Releases/releases),
   recovery and safe appearance reset. Downloads/installations use Android approval.

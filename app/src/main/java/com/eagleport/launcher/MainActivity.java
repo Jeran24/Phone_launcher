@@ -1882,16 +1882,14 @@ public final class MainActivity extends Activity {
     add(
         l,
         text(
-            "Custom controls below apply in Custom Mode. Notifications always require your separate"
-                + " opt-in. Blur is available on Android 12 and newer.",
+            "Custom Mode allows every feature to be adjusted. Widget, animation and background"
+                + " preferences also reduce effects in preset modes. Blur requires Android 12 or"
+                + " newer.",
             12,
             muted),
         -2);
-    String[] keys = {
-      "animations", "blur", "glass", "widgets", "background", "high_quality", "recent_animations"
-    };
+    String[] keys = {"blur", "glass", "widgets", "background", "high_quality", "recent_animations"};
     String[] labels = {
-      "Animations",
       "Wallpaper blur",
       "Glass effects",
       "Home widgets",
@@ -1901,7 +1899,18 @@ public final class MainActivity extends Activity {
     };
     for (int i = 0; i < keys.length; i++)
       settingToggle(
-          l, labels[i], "Custom Mode feature", "feature_" + keys[i], !keys[i].equals("blur"), true);
+          l,
+          labels[i],
+          keys[i].equals("widgets")
+              ? "Applies in every profile"
+              : keys[i].equals("background") || keys[i].equals("recent_animations")
+                  ? "Reduce effects in Balanced, Rich and Custom modes"
+                  : keys[i].equals("high_quality")
+                      ? "Custom Mode · applies on the next wallpaper load"
+                      : "Custom Mode feature",
+          "feature_" + keys[i],
+          !keys[i].equals("blur"),
+          true);
     section(l, "System & maintenance");
     action(l, "Default launcher", "Select EaglePort as your Android Home app", this::chooseHome);
     settingToggle(

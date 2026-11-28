@@ -40,7 +40,10 @@ def tap(text, partial=False, scroll=False):
             x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
             if y2>y1 and x2>x1:
                 shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.45);return
-        if scroll:shell('input','swipe',240,730,240,300,250);time.sleep(.3)
+        if scroll:
+            if scroll=='up':shell('input','swipe',240,300,240,730,250)
+            else:shell('input','swipe',240,730,240,300,250)
+            time.sleep(.3)
     raise AssertionError('Missing control: '+text)
 def expect(text,partial=False):
     found=False
@@ -54,6 +57,84 @@ def start():
     shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(2)
     # Android's first-use immersive-mode education is a real system overlay.
     if find('Got it') is not None:tap('Got it');time.sleep(.5)
+
+def saved_preference(key):
+    root=ET.fromstring(adb('exec-out','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml'))
+    node=next((n for n in root if n.get('name')==key),None)
+    return None if node is None else node.get('value',node.text)
+
+def tap_description(description,scroll=False):
+    for attempt in range(16 if scroll else 1):
+        for node in nodes().iter('node'):
+            if node.get('content-desc')==description:
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
+                if y2-y1>=40 and y2<870:
+                    shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.5);return
+        if scroll:swipe(240,730,240,360)
+    raise AssertionError('Missing accessible control '+description)
+
+def extra_customization():
+    import struct,zlib
+    # Real local image input for Android's picker; this fixture is never bundled in the APK.
+    width,height=240,480
+    raw=b''.join(b'\x00'+bytes([15,70+y//4,190])*width for y in range(height))
+    def chunk(kind,data):
+        return struct.pack('!I',len(data))+kind+data+struct.pack('!I',zlib.crc32(kind+data)&0xffffffff)
+    image=OUT/'wallpaper-fixture.png'
+    image.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',width,height,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
+    shell('mkdir','-p','/sdcard/Pictures')
+    adb('push',str(image),'/sdcard/Pictures/EaglePort-verification.png')
+    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Pictures/EaglePort-verification.png')
+    time.sleep(2)
+    swipe(420,410,70,410);expect('Phone Status');tap('Launcher Settings',True,True)
+    tap('Choose a photo',False,'up');time.sleep(1)
+    selected=False
+    for attempt in range(8):
+        root=nodes()
+        candidates=[n for n in root.iter('node') if n.get('resource-id','').endswith('/icon_thumbnail') or n.get('resource-id','').endswith('/thumbnail')]
+        if candidates:
+            node=candidates[0];x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
+            shell('input','tap',(x1+x2)//2,(y1+y2)//2);selected=True;break
+        time.sleep(.7)
+    assert selected,'Android photo picker did not expose the injected image'
+    for attempt in range(8):
+        if saved_preference('custom_wall')=='true':break
+        time.sleep(.5)
+    assert saved_preference('custom_wall')=='true','Chosen wallpaper was not saved'
+    assert len(adb('exec-out','run-as',PACKAGE,'cat','files/wallpaper-v1.webp'))>0
+    screen('14-photo-wallpaper')
+    # Focused SeekBar keyboard adjustment reaches the exact 0% endpoint.
+    tap_description('Wallpaper opacity',True)
+    shell('input','keyevent','KEYCODE_MOVE_HOME');time.sleep(.3)
+    if saved_preference('wall_opacity')!='0':
+        for node in nodes().iter('node'):
+            if node.get('content-desc')=='Wallpaper opacity':
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
+                shell('input','tap',x1+2,(y1+y2)//2);break
+    assert saved_preference('wall_opacity')=='0','Wallpaper opacity did not reach zero'
+    screen('15-wallpaper-zero-opacity')
+    results.append({'assertion':'Android photo picker, wallpaper import and zero opacity','result':'pass'})
+    current='Balanced Mode'
+    for value,label in [('lite','Lite Mode'),('rich','Rich Mode'),('custom','Custom Mode'),('balanced','Balanced Mode')]:
+        tap(current,True,True);tap(label);time.sleep(.4)
+        assert saved_preference('performance')==value,'Profile did not persist: '+value
+        current=label
+    results.append({'assertion':'all four performance profiles render and persist','result':'pass'})
+    tap('Balanced Mode',True);tap('Lite Mode')
+    tap_description('Home widgets',True)
+    assert saved_preference('feature_widgets')=='false'
+    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.8)
+    assert not any(n.get('content-desc')=='Battery. Open Phone Status' for n in nodes().iter('node'))
+    screen('16-lite-widgets-disabled')
+    results.append({'assertion':'Lite Mode optionally hides Home widgets','result':'pass'})
+    swipe(420,410,70,410);tap('Launcher Settings',True,True)
+    tap_description('Home widgets',True)
+    tap('Lite Mode',True,'up');tap('Balanced Mode')
+    # Keep the file, but restore the approved gradient for the remaining screenshots.
+    tap('Restore default wallpaper',False,'up')
+    assert saved_preference('custom_wall')=='false'
+    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
+
 
 def main():
     shell('settings','put','secure','immersive_mode_confirmations','confirmed')
@@ -124,6 +205,7 @@ def main():
     # Bottom-left goes to the previous page.
     root=nodes();back=next(n for n in root.iter('node') if n.get('content-desc')=='Back');x1,y1,x2,y2=map(int,re.findall(r'\d+',back.get('bounds')))
     swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
+    extra_customization()
     # Relaunch verifies onboarding persistence, without clearing app data.
     shell('am','force-stop',PACKAGE);start();assert find('Welcome to EaglePort OS') is None
     results.append({'assertion':'onboarding persists after restart','result':'pass'})
@@ -139,7 +221,7 @@ def main():
         results.append({'assertion':'signed in-place reinstall preserves preferences','result':'pass'})
     shell('cmd','package','set-home-activity',PACKAGE+'/.MainActivity')
     shell('input','keyevent','KEYCODE_HOME');time.sleep(.7)
-    assert PACKAGE in shell('dumpsys','activity','activities')
+    assert PACKAGE in shell('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.HOME')
     results.append({'assertion':'default launcher selection through Android','result':'pass'})
     # Reopenable onboarding and the remaining native pages, with real Back history.
     swipe(420,410,70,410);expect('Phone Status')
