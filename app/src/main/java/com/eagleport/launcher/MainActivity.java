@@ -455,7 +455,6 @@ public final class MainActivity extends Activity {
     pageScroll.setVerticalScrollBarEnabled(false);
     pageScroll.setClipToPadding(false);
     body.addView(pageScroll, lp(-1, -1));
-    boolean compact = getResources().getConfiguration().screenHeightDp < 650;
     LinearLayout content = vertical();
     content.setPadding(dp(18), dp(8), dp(18), dp(14));
     pageScroll.addView(content, new ScrollView.LayoutParams(-1, -2));
@@ -853,6 +852,7 @@ public final class MainActivity extends Activity {
   }
 
   private void home() {
+    boolean compact = getResources().getConfiguration().screenHeightDp < 650;
     LinearLayout content = vertical();
     content.setPadding(dp(18), dp(6), dp(18), 0);
     if (compact) {
