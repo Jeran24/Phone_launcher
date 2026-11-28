@@ -113,14 +113,13 @@ def extra_customization():
     assert saved_preference('custom_wall')=='true','Chosen wallpaper was not saved'
     assert len(adb('exec-out','run-as',PACKAGE,'cat','files/wallpaper-v1.webp'))>0
     screen('14-photo-wallpaper')
-    # Focused SeekBar keyboard adjustment reaches the exact 0% endpoint.
+    # Touch inside the track's start padding to select the exact 0% endpoint.
     tap_description('Wallpaper opacity',True)
-    shell('input','keyevent','KEYCODE_MOVE_HOME');time.sleep(.3)
-    if saved_preference('wall_opacity')!='0':
-        for node in nodes().iter('node'):
-            if node.get('content-desc')=='Wallpaper opacity':
-                x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
-                shell('input','tap',x1+2,(y1+y2)//2);break
+    for node in nodes().iter('node'):
+        if node.get('package')==PACKAGE and node.get('content-desc')=='Wallpaper opacity':
+            x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
+            shell('input','tap',x1+2,(y1+y2)//2);break
+    time.sleep(.4)
     assert saved_preference('wall_opacity')=='0','Wallpaper opacity did not reach zero'
     screen('15-wallpaper-zero-opacity')
     results.append({'assertion':'Android photo picker, wallpaper import and zero opacity','result':'pass'})
@@ -186,15 +185,16 @@ def main():
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4);expect('Phone Status')
     swipe(70,410,420,410);expect('Control Center');screen('06-control-center')
     tap('Notifications',False,True);expect('Notifications');screen('07-notifications-permission')
-    tap('Choose notification access',True,True);tap('Open Android settings',True)
-    shell('cmd','notification','allow_listener',PACKAGE+'/.NotificationBridge')
-    shell('input','keyevent','KEYCODE_BACK');time.sleep(1.5)
-    shell('cmd','notification','post','-t','EaglePort verification','eagleport-verification','Local test notification')
-    time.sleep(1.5);expect('EaglePort verification');screen('07b-live-notification')
-    tap('Dismiss',False,True);time.sleep(1)
-    assert find('EaglePort verification') is None,'Notification was not dismissed'
-    results.append({'assertion':'live notification access and dismissal','result':'pass'})
-    shell('cmd','notification','disallow_listener',PACKAGE+'/.NotificationBridge')
+    if int(shell('getprop','ro.build.version.sdk'))>=29:
+        tap('Choose notification access',True,True);tap('Open Android settings',True)
+        shell('cmd','notification','allow_listener',PACKAGE+'/.NotificationBridge')
+        shell('input','keyevent','KEYCODE_BACK');time.sleep(1.5)
+        shell('cmd','notification','post','-t','EaglePort verification','eagleport-verification','Local test notification')
+        time.sleep(1.5);expect('EaglePort verification');screen('07b-live-notification')
+        tap('Dismiss',False,True);time.sleep(1)
+        assert find('EaglePort verification') is None,'Notification was not dismissed'
+        results.append({'assertion':'live notification access and dismissal','result':'pass'})
+        shell('cmd','notification','disallow_listener',PACKAGE+'/.NotificationBridge')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
     # Bottom-center goes Home. The actual nav bounds are queried because of insets.
     root=nodes();home=next(n for n in root.iter('node') if n.get('content-desc')=='Home')
@@ -206,7 +206,8 @@ def main():
     tap_description('Settings');time.sleep(.8)
     activity=shell('dumpsys','activity','activities')
     assert any('com.android.settings/' in line for line in activity.splitlines() if 'ResumedActivity' in line or 'topResumedActivity' in line),'Installed Settings app did not open'
-    assert 'com.android.settings/' in (saved_preference('history') or ''),'Launch was not recorded in history'
+    history=json.loads(saved_preference('history') or '[]')
+    assert any(entry.startswith('com.android.settings/') for entry in history),'Launch was not recorded in history: '+repr(history)
     results.append({'assertion':'real installed app launches and enters history','result':'pass'})
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.8)
     # Returning through Android Back is allowed to differ by system app/task behavior.
@@ -220,7 +221,7 @@ def main():
     # Bottom-left goes to the previous page.
     root=nodes();back=next(n for n in root.iter('node') if n.get('content-desc')=='Back');x1,y1,x2,y2=map(int,re.findall(r'\d+',back.get('bounds')))
     swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
-    extra_customization()
+    if int(shell('getprop','ro.build.version.sdk'))>=33:extra_customization()
     # Relaunch verifies onboarding persistence, without clearing app data.
     shell('am','force-stop',PACKAGE);start();assert find('Welcome to EaglePort OS') is None
     results.append({'assertion':'onboarding persists after restart','result':'pass'})
@@ -268,5 +269,6 @@ finally:
     screen('last-state')
     (OUT/'assertions.json').write_text(json.dumps(results,indent=2))
     (OUT/'logcat.txt').write_text(shell('logcat','-d','-t','1000'))
+    (OUT/'preferences.xml').write_bytes(adb('exec-out','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml',check=False))
     shell('uiautomator','dump','/sdcard/eagleport-final.xml')
     (OUT/'last-ui.xml').write_bytes(adb('exec-out','cat','/sdcard/eagleport-final.xml'))

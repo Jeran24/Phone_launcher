@@ -42,6 +42,14 @@ jobs:
   emulator:
     needs: assemble
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - api: 35
+            arch: x86_64
+          - api: 26
+            arch: x86
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -64,8 +72,8 @@ jobs:
       - name: Real Android UI smoke test and screenshots
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 35
-          arch: x86_64
+          api-level: ${{ matrix.api }}
+          arch: ${{ matrix.arch }}
           target: google_apis
           profile: pixel_2
           disable-animations: false
@@ -75,5 +83,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: EaglePort-Android-screenshots-and-performance
+          name: EaglePort-Android-api-${{ matrix.api }}-screenshots-and-performance
           path: artifacts/android

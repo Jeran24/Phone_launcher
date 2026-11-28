@@ -703,9 +703,10 @@ public final class MainActivity extends Activity {
           controller.setSystemBarsBehavior(
               WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         } else controller.show(WindowInsets.Type.navigationBars());
-        controller.setSystemBarsAppearance(
-            prefs.bool("light", false) ? WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS : 0,
-            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS);
+        int lightBars =
+            WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+        controller.setSystemBarsAppearance(prefs.bool("light", false) ? lightBars : 0, lightBars);
       }
       root.setOnApplyWindowInsetsListener(
           (v, insets) -> {
@@ -723,20 +724,25 @@ public final class MainActivity extends Activity {
       root.setFitsSystemWindows(true);
       getWindow().setStatusBarColor(base);
       getWindow().setNavigationBarColor(base);
+      int flags =
+          prefs.bool("light", false)
+              ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+              : 0;
       if (prefs.bool("gesture", true))
-        getWindow()
-            .getDecorView()
-            .setSystemUiVisibility(
-                View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
-      root.getViewTreeObserver()
-          .addOnGlobalLayoutListener(
-              () -> {
-                if (root == null) return;
-                Rect frame = new Rect();
-                root.getWindowVisibleDisplayFrame(frame);
-                keyboardVisible = root.getRootView().getHeight() - frame.bottom > dp(150);
-                nav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
-              });
+        flags |= View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+      getWindow().getDecorView().setSystemUiVisibility(flags);
+      if (root.getTag() == null) {
+        root.setTag("legacy_insets");
+        root.getViewTreeObserver()
+            .addOnGlobalLayoutListener(
+                () -> {
+                  if (root == null) return;
+                  Rect frame = new Rect();
+                  root.getWindowVisibleDisplayFrame(frame);
+                  keyboardVisible = root.getRootView().getHeight() - frame.bottom > dp(150);
+                  nav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
+                });
+      }
     }
   }
 
@@ -2123,6 +2129,7 @@ public final class MainActivity extends Activity {
             .setTextColor(
                 item.getValue() == 0 ? foreground : item.getValue() == 1 ? muted : accent);
     if (previousAccent != accent || previousForeground != foreground) retintControls(root);
+    if (previousForeground != foreground) applyInsets();
     if (nav != null && prefs.bool("gesture", true)) {
       View line = ((FrameLayout) nav.getChildAt(1)).getChildAt(0);
       if (line != null && line.getBackground() instanceof GradientDrawable)
