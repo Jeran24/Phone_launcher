@@ -1,0 +1,42 @@
+EaglePort OS v1.1 implementation record
+
+EP-001 Repository audit (2026-11-28)
+Base: d230333 (main). Fetched origin before changes. Working tree contained
+user edits to .gitignore excluding guide.pdf and Image-to-consider; retained.
+Native Java/Android Views, AGP 8.7.3, SDK 35, min SDK 26, Java 17.
+SharedPreferences eagleport_settings and wallpaper-v1.webp must stay stable.
+Existing functionality: app discovery, launch history, shortcuts, photo import,
+five color themes, Android Home selection and appearance recovery.
+Problems: obsolete gestures; Back always returns Home; incomplete Control Center
+(method contains unused control arrays); no notification service, onboarding,
+update metadata, four profiles or icon sliders; settings recreate at scroll 0;
+fixed four-column icons; Home contains credits/branding and placeholder widget;
+wrong releases URL; no Gradle wrapper; workflow builds only main. Existing
+prototype has layered patches, outdated gestures, a custom keyboard and demo
+notifications. Existing vector logo differs from approved eagle reference.
+
+Implementation and verification entries follow as work progresses. Untested
+features are not considered verified solely because they compile.
+
+EP-002–EP-011 implementation (awaiting build/runtime verification)
+- Extracted approved eagle artwork from supplied Home reference; source images
+  remain excluded per user's .gitignore. Native components draw all interactive UI.
+- Added gradient glass design, battery meter/ring, theme and accessibility-aware
+  typography, flexible app grids, larger clean indicator, real system Settings.
+- Added NavigationState and GestureRouter; six final gestures and history,
+  input/slider/long-press/keyboard conflict guards and separate bottom zones.
+- AppCatalog now binds icons off the UI thread with a bounded bitmap cache.
+- Added opt-in NotificationListenerService; active local notifications, intents,
+  eligible dismissal, change observers, no notification persistence/network.
+- Added supported settings panels, launcher brightness/media volume, media
+  sessions where notification access allows, actual state or settings labels.
+- Added carousel app identity cards; history removal never claims to kill tasks.
+- Added battery health/charging/temperature, RAM/storage, Android/model/profile.
+- Added persistent settings, in-place switches/sliders/theme application; eight
+  welcome steps, six native gesture illustrations and both developer names.
+- Added Lite/Balanced/Rich/Custom profiles, hardware-aware cache/wallpaper sizing,
+  optional wallpaper blur on Android 12+, memory callbacks, reduced motion.
+- Added official release metadata discovery, safe recovery and appearance reset.
+- Retained stable application ID, preference file, shortcut keys, wallpaper file.
+- CI now builds development branches and PRs with JDK17, Gradle8.9, SDK35,
+  unit tests, Android lint and APK artifacts. Added gesture/history/version tests.

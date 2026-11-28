@@ -1,13 +1,14 @@
-name: Android debug build
-
+name: Android build and checks
 on:
   push:
-    branches: [ "main" ]
+    branches: [main, 'codex/**', 'feat/**', fix]
+  pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
-
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   assemble:
     runs-on: ubuntu-latest
@@ -23,8 +24,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - run: gradle --no-daemon assembleDebug lintDebug
+      - name: Unit tests, Android lint and APK
+        run: gradle --no-daemon testDebugUnitTest lintDebug assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: EaglePort-verification
+          path: |
+            app/build/reports/
+            app/build/test-results/
       - uses: actions/upload-artifact@v4
         with:
-          name: EaglePort-debug
+          name: EaglePort-v1.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk

@@ -11,8 +11,15 @@ final class WallpaperStore {
     private final Context context;
     private final AtomicFile file;
     WallpaperStore(Context c) { context=c; file=new AtomicFile(new File(c.getFilesDir(),"wallpaper-v1.webp")); }
-    Bitmap load() {
-        try(InputStream s=file.openRead()) { return BitmapFactory.decodeStream(s); }
+    Bitmap load() { return load(1280); }
+    Bitmap load(int edge) {
+        try {
+            BitmapFactory.Options o=new BitmapFactory.Options();o.inJustDecodeBounds=true;
+            try(InputStream s=file.openRead()){BitmapFactory.decodeStream(s,null,o);}
+            o.inSampleSize=1;while(Math.max(o.outWidth/o.inSampleSize,o.outHeight/o.inSampleSize)>edge)o.inSampleSize*=2;
+            o.inJustDecodeBounds=false;
+            try(InputStream s=file.openRead()){return BitmapFactory.decodeStream(s,null,o);}
+        }
         catch(IOException|RuntimeException e) { return null; }
     }
     void importImage(Uri uri) throws IOException {
@@ -25,7 +32,7 @@ final class WallpaperStore {
         Bitmap original;
         try(InputStream s=context.getContentResolver().openInputStream(uri)) { original=BitmapFactory.decodeStream(s,null,o); }
         if(original==null) throw new IOException("Image could not be decoded");
-        float scale=Math.min(1f,Math.min(960f/original.getWidth(),960f/original.getHeight()));
+        float scale=Math.min(1f,Math.min(1920f/original.getWidth(),1920f/original.getHeight()));
         Bitmap resized=Bitmap.createScaledBitmap(original,Math.max(1,Math.round(original.getWidth()*scale)),Math.max(1,Math.round(original.getHeight()*scale)),true);
         FileOutputStream out=null;
         try {
