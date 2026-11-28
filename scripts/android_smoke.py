@@ -66,7 +66,7 @@ def saved_preference(key):
 def tap_description(description,scroll=False):
     for attempt in range(16 if scroll else 1):
         for node in nodes().iter('node'):
-            if node.get('content-desc')==description:
+            if node.get('package')==PACKAGE and node.get('content-desc')==description:
                 x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
                 if y2-y1>=40 and y2<870:
                     shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.5);return
@@ -87,11 +87,21 @@ def extra_customization():
     shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Pictures/EaglePort-verification.png')
     time.sleep(2)
     swipe(420,410,70,410);expect('Phone Status');tap('Launcher Settings',True,True)
-    tap('Choose a photo',False,'up');time.sleep(1)
+    tap('Ocean Glass',True,'up');tap('Emerald Glass');time.sleep(.3)
+    assert saved_preference('theme')=='emerald'
+    screen('17-emerald-theme')
+    tap('Emerald Glass',True);tap('Ocean Glass')
+    tap_description('Light appearance',True)
+    assert saved_preference('light')=='true'
+    screen('18-light-appearance')
+    tap_description('Light appearance')
+    assert saved_preference('light')=='false'
+    results.append({'assertion':'native theme changes apply and persist without leaving settings','result':'pass'})
+    tap('Choose a photo',False,True);time.sleep(1)
     selected=False
     for attempt in range(8):
         root=nodes()
-        candidates=[n for n in root.iter('node') if n.get('resource-id','').endswith('/icon_thumbnail') or n.get('resource-id','').endswith('/thumbnail')]
+        candidates=[n for n in root.iter('node') if (n.get('clickable')=='true' and 'photo taken' in n.get('content-desc','').casefold()) or n.get('resource-id','').endswith('/icon_thumbnail') or n.get('resource-id','').endswith('/thumbnail')]
         if candidates:
             node=candidates[0];x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
             shell('input','tap',(x1+x2)//2,(y1+y2)//2);selected=True;break
@@ -193,7 +203,12 @@ def main():
     swipe((x1+x2)//2,bottom_y,(x1+x2)//2,bottom_y-120)
     swipe(240,420,240,250);expect('App Library');screen('08-app-library')
     tap('Search installed apps…');shell('input','text','Settings');time.sleep(.7);expect('Settings');screen('09-search-keyboard')
-    tap('Settings');time.sleep(.8);shell('input','keyevent','KEYCODE_BACK');time.sleep(.8)
+    tap_description('Settings');time.sleep(.8)
+    activity=shell('dumpsys','activity','activities')
+    assert any('com.android.settings/' in line for line in activity.splitlines() if 'ResumedActivity' in line or 'topResumedActivity' in line),'Installed Settings app did not open'
+    assert 'com.android.settings/' in (saved_preference('history') or ''),'Launch was not recorded in history'
+    results.append({'assertion':'real installed app launches and enters history','result':'pass'})
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.8)
     # Returning through Android Back is allowed to differ by system app/task behavior.
     start()
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
@@ -201,7 +216,7 @@ def main():
     shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
     root=nodes();recent=next(n for n in root.iter('node') if n.get('content-desc')=='Recent Apps')
     x1,y1,x2,y2=map(int,re.findall(r'\d+',recent.get('bounds')));swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
-    expect('Recent Apps');screen('10-recents')
+    expect('Recent Apps');expect('Reopen application');screen('10-recents')
     # Bottom-left goes to the previous page.
     root=nodes();back=next(n for n in root.iter('node') if n.get('content-desc')=='Back');x1,y1,x2,y2=map(int,re.findall(r'\d+',back.get('bounds')))
     swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)

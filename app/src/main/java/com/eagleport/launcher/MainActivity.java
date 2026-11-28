@@ -309,7 +309,10 @@ public final class MainActivity extends Activity {
     if (prefs.num("accent", 0) != 0) accent = prefs.num("accent", 0);
     foreground = prefs.bool("light", false) ? 0xff062642 : Color.WHITE;
     muted = prefs.bool("light", false) ? 0xff31536c : 0xffc1dfed;
-    if (prefs.bool("light", false)) base = Glass.blend(base, Color.WHITE, .85f);
+    if (prefs.bool("light", false)) {
+      base = Glass.blend(base, Color.WHITE, .85f);
+      while (Color.luminance(accent) > .15f) accent = Glass.blend(accent, Color.BLACK, .2f);
+    }
     profile = new PerformanceProfile(this, prefs);
     catalog.resize(profile.cacheKb());
   }
@@ -345,6 +348,12 @@ public final class MainActivity extends Activity {
   private TextView title(String value, float size) {
     TextView t = text(value, size, foreground);
     t.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+    return t;
+  }
+
+  private TextView accentText(String value, float size) {
+    TextView t = text(value, size, accent);
+    if (tones.containsKey(t)) tones.put(t, 2);
     return t;
   }
 
@@ -390,6 +399,7 @@ public final class MainActivity extends Activity {
   private ImageView iconButton(int icon, String label, Runnable action) {
     ImageView view = new ImageView(this);
     view.setImageResource(icon);
+    view.setTag("foreground_icon");
     view.setImageTintList(ColorStateList.valueOf(foreground));
     view.setPadding(dp(12), dp(12), dp(12), dp(12));
     decorate(view, 16);
@@ -404,6 +414,8 @@ public final class MainActivity extends Activity {
     t.setTextColor(Color.WHITE);
     t.setTypeface(null, Typeface.BOLD);
     t.setBackground(Glass.panel(0xff0464a2, accent, dp(20), 100, 90, true));
+    if (tones.containsKey(t)) tones.put(t, 3);
+    if (surfaces.containsKey(t)) surfaces.put(t, -20);
     return t;
   }
 
@@ -418,14 +430,14 @@ public final class MainActivity extends Activity {
 
   private void section(LinearLayout parent, String label) {
     space(parent, 10);
-    TextView t = text(label.toUpperCase(Locale.ROOT), 11, accent);
+    TextView t = accentText(label.toUpperCase(Locale.ROOT), 11);
     t.setLetterSpacing(.13f);
     add(parent, t, -2);
     space(parent, 8);
   }
 
   private void heading(LinearLayout parent, String kicker, String label) {
-    add(parent, text(kicker, 10, accent), -2);
+    add(parent, accentText(kicker, 10), -2);
     space(parent, 2);
     add(parent, title(label, 26), -2);
     space(parent, 14);
@@ -443,7 +455,7 @@ public final class MainActivity extends Activity {
     }
     row.addView(labels, new LinearLayout.LayoutParams(0, -2, 1));
     gap(row, 10);
-    row.addView(text("›", 24, accent), lp(dp(18), dp(40)));
+    row.addView(accentText("›", 24), lp(dp(18), dp(40)));
     add(c, row, -2);
     c.setMinimumHeight(dp(56));
     c.setFocusable(true);
@@ -602,6 +614,7 @@ public final class MainActivity extends Activity {
           home();
       }
       bottom();
+      retintControls(root);
       applyInsets();
       updateClock();
       updateBattery();
@@ -1389,6 +1402,7 @@ public final class MainActivity extends Activity {
         decorate(tile, 19);
         ImageView symbol = new ImageView(this);
         symbol.setImageResource(symbols[j]);
+        symbol.setTag("accent_icon");
         symbol.setImageTintList(ColorStateList.valueOf(accent));
         symbol.setPadding(0, dp(3), 0, dp(3));
         add(tile, symbol, dp(38));
@@ -2080,16 +2094,40 @@ public final class MainActivity extends Activity {
                 .show());
   }
 
+  private boolean liveScheduled;
+
   private void applyLive() {
+    if (liveScheduled) return;
+    liveScheduled = true;
+    ui.postDelayed(
+        () -> {
+          liveScheduled = false;
+          if (alive && root != null) applyLiveNow();
+        },
+        16);
+  }
+
+  private void applyLiveNow() {
+    int previousAccent = accent, previousForeground = foreground;
     colors();
     applyWall();
     for (Map.Entry<View, Integer> item : surfaces.entrySet())
-      item.getKey().setBackground(panel(item.getValue()));
+      item.getKey()
+          .setBackground(
+              item.getValue() < 0
+                  ? Glass.panel(0xff0464a2, accent, dp(20), 100, 90, true)
+                  : panel(item.getValue()));
     for (Map.Entry<TextView, Integer> item : tones.entrySet())
       if (item.getValue() != 3)
         item.getKey()
             .setTextColor(
                 item.getValue() == 0 ? foreground : item.getValue() == 1 ? muted : accent);
+    if (previousAccent != accent || previousForeground != foreground) retintControls(root);
+    if (nav != null && prefs.bool("gesture", true)) {
+      View line = ((FrameLayout) nav.getChildAt(1)).getChildAt(0);
+      if (line != null && line.getBackground() instanceof GradientDrawable)
+        ((GradientDrawable) line.getBackground()).setColor(foreground);
+    }
     if (wallpaperPreview != null)
       wallpaperPreview.setBackground(
           new Glass.Wall(
@@ -2101,6 +2139,30 @@ public final class MainActivity extends Activity {
               prefs.num("wall_opacity", 100),
               true));
     root.invalidate();
+  }
+
+  private void retintControls(View view) {
+    if (view instanceof SeekBar) {
+      SeekBar bar = (SeekBar) view;
+      bar.setProgressTintList(ColorStateList.valueOf(accent));
+      bar.setProgressBackgroundTintList(ColorStateList.valueOf(Glass.alpha(accent, 45)));
+      if (bar.getThumb() instanceof GradientDrawable)
+        ((GradientDrawable) bar.getThumb()).setColor(accent);
+    } else if (view instanceof Switch) {
+      Switch toggle = (Switch) view;
+      int[][] states = {new int[] {android.R.attr.state_checked}, new int[] {}};
+      toggle.setThumbTintList(new ColorStateList(states, new int[] {accent, muted}));
+      toggle.setTrackTintList(
+          new ColorStateList(states, new int[] {Glass.alpha(accent, 110), Glass.alpha(muted, 65)}));
+    } else if (view instanceof ImageView && "foreground_icon".equals(view.getTag())) {
+      ((ImageView) view).setImageTintList(ColorStateList.valueOf(foreground));
+    } else if (view instanceof ImageView && "accent_icon".equals(view.getTag())) {
+      ((ImageView) view).setImageTintList(ColorStateList.valueOf(accent));
+    }
+    if (view instanceof ViewGroup) {
+      ViewGroup group = (ViewGroup) view;
+      for (int i = 0; i < group.getChildCount(); i++) retintControls(group.getChildAt(i));
+    }
   }
 
   private void accentPicker() {
@@ -2280,7 +2342,7 @@ public final class MainActivity extends Activity {
     logo.gravity = Gravity.CENTER;
     l.addView(eagle, logo);
     space(l, 12);
-    TextView steps = text("WELCOME  /  " + (welcomeStep + 1) + " OF 8", 11, accent);
+    TextView steps = accentText("WELCOME  /  " + (welcomeStep + 1) + " OF 8", 11);
     steps.setGravity(Gravity.CENTER);
     add(l, steps, dp(28));
     switch (welcomeStep) {
