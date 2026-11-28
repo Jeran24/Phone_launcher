@@ -53,7 +53,7 @@ def main():
     tap('Continue',True,True);tap('Get Started',True,True);screen('03-home')
     # Main gestures away from scrollable cards, sliders and text inputs.
     swipe(420,410,70,410);expect('Phone Status');screen('04-phone-status')
-    tap('Launcher Settings',False,True);expect('Launcher Settings');screen('05-settings')
+    tap('Launcher Settings',True,True);expect('Launcher Settings');screen('05-settings')
     # A settings edit must preserve the same scroll offset and preference on relaunch.
     tap('Home icon size (dp)',True,True)
     before=[n.get('bounds') for n in nodes().iter('node') if 'Home icon size' in n.get('text','')]
@@ -107,3 +107,5 @@ finally:
     screen('last-state')
     (OUT/'assertions.json').write_text(json.dumps(results,indent=2))
     (OUT/'logcat.txt').write_text(shell('logcat','-d','-t','1000'))
+    shell('uiautomator','dump','/sdcard/eagleport-final.xml')
+    (OUT/'last-ui.xml').write_bytes(adb('exec-out','cat','/sdcard/eagleport-final.xml'))
