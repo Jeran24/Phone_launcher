@@ -73,6 +73,21 @@ def tap_description(description,scroll=False):
         if scroll:swipe(240,730,240,360)
     raise AssertionError('Missing accessible control '+description)
 
+def zone_bounds(description):
+    root=nodes()
+    node=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')==description)
+    bounds=list(map(int,re.findall(r'\d+',node.get('bounds'))))
+    x1,y1,x2,y2=bounds
+    if x2>x1 and y2>y1:return bounds
+    # Android8 UIAutomator clips compatibility-scaled bottom bounds to zero.
+    # Use logical input coordinates; the ensuing page assertion still requires
+    # the real launcher gesture handler to accept this swipe.
+    assert int(shell('getprop','ro.build.version.sdk'))<30,'Bottom gesture zone unexpectedly has no bounds'
+    width,height=map(int,re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1])
+    density=int(re.findall(r'\d+',shell('wm','density'))[-1])
+    zone={'Back':0,'Home':1,'Recent Apps':2}[description]
+    return [width*zone//3,height-round(48*density/160),width*(zone+1)//3,height]
+
 def extra_customization():
     import struct,zlib
     # Real local image input for Android's picker; this fixture is never bundled in the APK.
@@ -197,11 +212,10 @@ def main():
         shell('cmd','notification','disallow_listener',PACKAGE+'/.NotificationBridge')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
     # Bottom-center goes Home. The actual nav bounds are queried because of insets.
-    root=nodes();home=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')=='Home')
-    x1,y1,x2,y2=map(int,re.findall(r'\d+',home.get('bounds')))
-    assert y2>y1 and x2>x1,'Launcher bottom zones were hidden without an active keyboard'
+    x1,y1,x2,y2=zone_bounds('Home')
     bottom_y=(y1+y2)//2
     swipe((x1+x2)//2,bottom_y,(x1+x2)//2,bottom_y-120)
+    expect('Search your applications',True)
     swipe(240,420,240,250);expect('App Library');screen('08-app-library')
     tap('Search installed apps…');shell('input','text','Settings');time.sleep(.7);expect('Settings');screen('09-search-keyboard')
     tap_description('Settings');time.sleep(.8)
@@ -216,12 +230,12 @@ def main():
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
     # Return Home through Android Home intent, then open recent-launch history.
     shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
-    root=nodes();recent=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')=='Recent Apps')
-    x1,y1,x2,y2=map(int,re.findall(r'\d+',recent.get('bounds')));swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
+    x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('10-recents')
     # Bottom-left goes to the previous page.
-    root=nodes();back=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')=='Back');x1,y1,x2,y2=map(int,re.findall(r'\d+',back.get('bounds')))
+    x1,y1,x2,y2=zone_bounds('Back')
     swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
+    expect('Search your applications',True)
     if int(shell('getprop','ro.build.version.sdk'))>=33:extra_customization()
     # Relaunch verifies onboarding persistence, without clearing app data.
     shell('am','force-stop',PACKAGE);start();assert find('Welcome to EaglePort OS') is None

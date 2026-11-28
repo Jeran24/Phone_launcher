@@ -1806,6 +1806,14 @@ public final class MainActivity extends Activity {
     LinearLayout preview = card(l);
     wallpaperPreview = preview;
     surfaces.remove(preview);
+    preview.setClipToOutline(true);
+    preview.setOutlineProvider(
+        new ViewOutlineProvider() {
+          @Override
+          public void getOutline(View view, Outline outline) {
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(22));
+          }
+        });
     TextView previewLabel = title("Your wallpaper", 16);
     add(preview, previewLabel, dp(55));
     preview.setBackground(
