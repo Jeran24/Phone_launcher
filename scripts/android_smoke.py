@@ -197,8 +197,9 @@ def main():
         shell('cmd','notification','disallow_listener',PACKAGE+'/.NotificationBridge')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
     # Bottom-center goes Home. The actual nav bounds are queried because of insets.
-    root=nodes();home=next(n for n in root.iter('node') if n.get('content-desc')=='Home')
+    root=nodes();home=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')=='Home')
     x1,y1,x2,y2=map(int,re.findall(r'\d+',home.get('bounds')))
+    assert y2>y1 and x2>x1,'Launcher bottom zones were hidden without an active keyboard'
     bottom_y=(y1+y2)//2
     swipe((x1+x2)//2,bottom_y,(x1+x2)//2,bottom_y-120)
     swipe(240,420,240,250);expect('App Library');screen('08-app-library')
@@ -215,11 +216,11 @@ def main():
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
     # Return Home through Android Home intent, then open recent-launch history.
     shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
-    root=nodes();recent=next(n for n in root.iter('node') if n.get('content-desc')=='Recent Apps')
+    root=nodes();recent=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')=='Recent Apps')
     x1,y1,x2,y2=map(int,re.findall(r'\d+',recent.get('bounds')));swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('10-recents')
     # Bottom-left goes to the previous page.
-    root=nodes();back=next(n for n in root.iter('node') if n.get('content-desc')=='Back');x1,y1,x2,y2=map(int,re.findall(r'\d+',back.get('bounds')))
+    root=nodes();back=next(n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('content-desc')=='Back');x1,y1,x2,y2=map(int,re.findall(r'\d+',back.get('bounds')))
     swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     if int(shell('getprop','ro.build.version.sdk'))>=33:extra_customization()
     # Relaunch verifies onboarding persistence, without clearing app data.
