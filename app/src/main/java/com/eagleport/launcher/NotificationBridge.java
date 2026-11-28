@@ -19,7 +19,11 @@ public final class NotificationBridge extends NotificationListenerService {
     private static void signal(){for(Observer observer:observers)observer.changed();}
     static boolean granted(Context c) {
         NotificationManager manager=(NotificationManager)c.getSystemService(Context.NOTIFICATION_SERVICE);
-        return manager!=null&&manager.isNotificationListenerAccessGranted(new ComponentName(c,NotificationBridge.class));
+        ComponentName own=new ComponentName(c,NotificationBridge.class);
+        if(android.os.Build.VERSION.SDK_INT>=27)return manager!=null&&manager.isNotificationListenerAccessGranted(own);
+        String listeners=android.provider.Settings.Secure.getString(c.getContentResolver(),"enabled_notification_listeners");
+        if(listeners!=null)for(String value:listeners.split(":"))if(own.equals(ComponentName.unflattenFromString(value)))return true;
+        return false;
     }
     static boolean ready(){return connected!=null;}
     static List<StatusBarNotification> active() {
