@@ -195,12 +195,12 @@ def main():
     x1,y1,x2,y2=zone_bounds('Home');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     swipe(80,410,420,410);expect('Notifications');screen('04-notifications')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
-    swipe(240,45,240,240);expect('Control Center');screen('05-control-center')
+    swipe(240,35,240,240);expect('Control Center');screen('05-control-center')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     swipe(420,410,70,410);expect('Phone Status');screen('06-phone-status')
     tap('Launcher Settings',True,True);expect('Launcher Settings');screen('07-settings-index')
     tap('Search launcher settings');shell('input','text','Performance');time.sleep(.3)
-    tap('Performance and Optimization');time.sleep(.4);screen('08-performance-dashboard')
+    tap('Performance and Optimization',False,True);time.sleep(.4);screen('08-performance-dashboard')
     current='Automatic Optimization'
     for label,value in [('Maximum Performance','performance'),('Battery Saver','battery'),('Balanced','balanced'),('Maximum Visual Quality','quality'),('Custom','custom'),('Automatic Optimization','auto')]:
         tap(current,True,True);tap(label);time.sleep(.4)
@@ -221,7 +221,7 @@ def main():
             for repeat in range(3):
                 swipe(420,410,70,410);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
                 swipe(80,410,420,410);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
-                swipe(240,45,240,240);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
+                swipe(240,35,240,240);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
             (OUT/f'profile-{value}-startup.txt').write_text('COLD\n'+cold+'\nWARM\n'+warm)
             (OUT/f'profile-{value}-frames.txt').write_text(shell('dumpsys','gfxinfo',PACKAGE))
             (OUT/f'profile-{value}-memory.txt').write_text(shell('dumpsys','meminfo',PACKAGE))
