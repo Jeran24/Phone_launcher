@@ -113,7 +113,12 @@ public final class EagleKeyboard extends InputMethodService {
     int next = Math.max(0, reserved - gap);
     if (navigationPadding != next) {
       navigationPadding = next;
-      input.setPadding(dp(4), dp(6), dp(4), dp(6) + navigationPadding);
+      input.post(() -> {
+        if (keyboard != input || !input.isAttachedToWindow()) return;
+        input.setPadding(dp(4), dp(6), dp(4), dp(6) + navigationPadding);
+        input.requestLayout();
+        decor.requestLayout();
+      });
     }
     if (
       (getApplicationInfo().flags &
