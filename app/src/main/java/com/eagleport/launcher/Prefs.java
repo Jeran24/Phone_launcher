@@ -12,7 +12,13 @@ final class Prefs {
 
   Prefs(Context c) {
     p = c.getSharedPreferences("eagleport_settings", Context.MODE_PRIVATE);
-    if (p.getInt("schema", 0) < 2) p.edit().putInt("schema", 2).apply();
+    if (p.getInt("schema", 0) < 3) {
+      SharedPreferences.Editor e=p.edit().putInt("schema",3);
+      if(p.contains("performance")) e.putString("performance",Compatibility.normalize(p.getString("performance","auto")));
+      java.util.List<String> home=list("home_apps");
+      if(home.size()>9){e.putString("home_apps_archive",new JSONArray(home).toString()); e.putString("home_apps",new JSONArray(home.subList(0,9)).toString());}
+      e.apply();
+    }
   }
 
   String str(String k, String d) {

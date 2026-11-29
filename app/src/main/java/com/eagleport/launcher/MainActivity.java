@@ -41,6 +41,9 @@ public final class MainActivity extends Activity {
   private final Map<TextView, Integer> tones = new IdentityHashMap<>();
   private ImageView wallpaperView;
   private int legacyVisibleHeight;
+  private int homeIconLimit=112;
+  private String settingsCategory="", settingsFocus="";
+  private final Runnable clearLibrarySearch=()->{if(search!=null && page.equals("library")){search.setText(""); libraryGrid.setSelection(0);}};
   private View wallpaperPreview;
   private LinearLayout root, body, nav, notificationList;
   private ScrollView pageScroll;
@@ -85,6 +88,7 @@ public final class MainActivity extends Activity {
         @Override
         public void onReceive(Context c, Intent i) {
           catalog.clear();
+          loaded=false;
           scanApps();
         }
       };
@@ -197,14 +201,15 @@ public final class MainActivity extends Activity {
   public void onTrimMemory(int level) {
     super.onTrimMemory(level);
     if (catalog != null) catalog.clear();
-    if (prefs != null && prefs.bool("adaptive", true) && level >= TRIM_MEMORY_RUNNING_LOW) {
+    if (prefs != null && level >= TRIM_MEMORY_RUNNING_LOW && level < TRIM_MEMORY_UI_HIDDEN) {
+      PerformanceProfile.memoryPressure();
       profile = new PerformanceProfile(this, prefs);
       if (root != null) applyWall();
     }
   }
 
   private void scanApps() {
-    if (scanning || !alive) return;
+    if (scanning || !alive || loaded) return;
     scanning = true;
     worker.execute(
         () -> {
@@ -476,30 +481,7 @@ public final class MainActivity extends Activity {
   }
 
   private void brand(LinearLayout parent, boolean home) {
-    LinearLayout row = horizontal();
-    if (!home || prefs.bool("show_logo", true)) {
-      ImageView logo = new ImageView(this);
-      logo.setImageResource(R.drawable.eagle_approved);
-      logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-      logo.setContentDescription("EaglePort eagle");
-      row.addView(logo, lp(dp(home ? 48 : 36), dp(44)));
-    }
-    if (!home) {
-      gap(row, 9);
-      row.addView(title("EaglePort OS", 18), new LinearLayout.LayoutParams(0, -2, 1));
-    } else row.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-    row.addView(
-        iconButton(R.drawable.ic_bell, "Notifications", () -> go("notifications")),
-        lp(dp(48), dp(48)));
-    gap(row, 8);
-    row.addView(
-        iconButton(
-            R.drawable.ic_settings,
-            "Android phone settings",
-            () -> open(new Intent(Settings.ACTION_SETTINGS))),
-        lp(dp(48), dp(48)));
-    add(parent, row, dp(50));
-    space(parent, 12);
+    // Navigation lives in gestures and categorized settings, never repeated header buttons.
   }
 
   private void applyWall() {
@@ -540,6 +522,8 @@ public final class MainActivity extends Activity {
       return;
     }
     rememberPosition();
+    if(!next.equals(page)){scrollPositions.remove(next);libraryPosition=0;}
+    if(page.equals("library")&&!next.equals("library")){ui.removeCallbacks(clearLibrarySearch);libraryQuery="";libraryPosition=0;}
     if (!navigation.go(next) && !next.equals("home")) return;
     render(next);
   }
@@ -612,7 +596,7 @@ public final class MainActivity extends Activity {
           lockPreview();
           break;
         default:
-          home();
+          if(page.startsWith("settings:"))settingsPage(); else home();
       }
       bottom();
       retintControls(root);
@@ -790,48 +774,47 @@ public final class MainActivity extends Activity {
     return false;
   }
 
-  @Override
-  public boolean dispatchTouchEvent(MotionEvent event) {
-    if (root == null) return super.dispatchTouchEvent(event);
-    int action = event.getActionMasked();
-    if (action == MotionEvent.ACTION_DOWN) {
-      startX = event.getRawX();
-      startY = event.getRawY();
-      startPage = page;
-      downAt = SystemClock.uptimeMillis();
-      handledSwipe = false;
-      navZone = -1;
-      verticalScrolling = false;
-      blocked = keyboardVisible || interactiveAt(root, startX, startY);
-      if (nav != null && nav.isShown() && prefs.bool("gesture", true)) {
-        int[] xy = new int[2];
-        nav.getLocationOnScreen(xy);
-        if (startY >= xy[1] && startY < xy[1] + nav.getHeight())
-          navZone =
-              Math.max(0, Math.min(2, (int) ((startX - xy[0]) * 3 / Math.max(1, nav.getWidth()))));
+  private String pendingGesture;
+  private VelocityTracker velocity;
+  @Override public boolean dispatchTouchEvent(MotionEvent event) {
+    if(root==null)return super.dispatchTouchEvent(event);
+    int action=event.getActionMasked();
+    if(action==MotionEvent.ACTION_DOWN){
+      if(velocity!=null)velocity.recycle();velocity=VelocityTracker.obtain();
+      startX=event.getRawX();startY=event.getRawY();startPage=page;downAt=SystemClock.uptimeMillis();
+      handledSwipe=false;pendingGesture=null;navZone=-1;verticalScrolling=false;
+      blocked=keyboardVisible||interactiveAt(root,startX,startY);
+      int[] top=new int[2];body.getLocationOnScreen(top);
+      if(startY<top[1]+dp(36))navZone=3;
+      if(nav!=null && nav.isShown() && prefs.bool("gesture",true)){
+        int[] xy=new int[2];nav.getLocationOnScreen(xy);
+        if(startY>=xy[1] && startY<xy[1]+nav.getHeight())navZone=Math.max(0,Math.min(2,(int)((startX-xy[0])*3/Math.max(1,nav.getWidth()))));
       }
     }
-    if (event.getPointerCount() > 1) blocked = true;
-    if (handledSwipe) return true;
-    if (action == MotionEvent.ACTION_MOVE && Objects.equals(startPage, page)) {
-      String next =
-          GestureRouter.resolve(
-              page,
-              (event.getRawX() - startX) / getResources().getDisplayMetrics().density,
-              (event.getRawY() - startY) / getResources().getDisplayMetrics().density,
-              navZone,
-              blocked,
-              SystemClock.uptimeMillis() - downAt,
-              prefs.num("gesture_threshold", 54),
-              verticalScrolling);
-      if (next != null) {
-        handledSwipe = true;
-        MotionEvent cancel = MotionEvent.obtain(event);
-        cancel.setAction(MotionEvent.ACTION_CANCEL);
-        super.dispatchTouchEvent(cancel);
-        cancel.recycle();
-        go(next);
+    if(velocity!=null)velocity.addMovement(event);
+    if(event.getPointerCount()>1){blocked=true;pendingGesture=null;body.animate().translationX(0).translationY(0).alpha(1).setDuration(120).start();}
+    float dx=(event.getRawX()-startX)/getResources().getDisplayMetrics().density,dy=(event.getRawY()-startY)/getResources().getDisplayMetrics().density;
+    if(action==MotionEvent.ACTION_MOVE && Objects.equals(startPage,page)){
+      String candidate=GestureRouter.resolve(page,dx,dy,navZone,blocked,SystemClock.uptimeMillis()-downAt,12,verticalScrolling);
+      if(candidate!=null){
+        if(pendingGesture==null){MotionEvent cancel=MotionEvent.obtain(event);cancel.setAction(MotionEvent.ACTION_CANCEL);super.dispatchTouchEvent(cancel);cancel.recycle();}
+        pendingGesture=candidate;
+        if(animations()){
+          boolean horizontal=Math.abs(dx)>Math.abs(dy);
+          body.setTranslationX(horizontal?dp(dx)*.7f:0);body.setTranslationY(horizontal?0:dp(dy)*.7f);
+          body.setAlpha(Math.max(.55f,1-Math.max(Math.abs(dx),Math.abs(dy))/Math.max(1,widthDp())*.5f));
+        }
         return true;
+      }
+    }
+    if(action==MotionEvent.ACTION_UP || action==MotionEvent.ACTION_CANCEL){
+      boolean had=pendingGesture!=null;
+      String next=action==MotionEvent.ACTION_UP?GestureRouter.resolve(page,dx,dy,navZone,blocked,SystemClock.uptimeMillis()-downAt,prefs.num("gesture_threshold",54),verticalScrolling):null;
+      if(velocity!=null){velocity.recycle();velocity=null;}
+      pendingGesture=null;
+      if(had){
+        body.animate().cancel();body.setTranslationX(0);body.setTranslationY(0);body.setAlpha(1);
+        if(next!=null)go(next);return true;
       }
     }
     return super.dispatchTouchEvent(event);
@@ -880,116 +863,34 @@ public final class MainActivity extends Activity {
   }
 
   private void home() {
-    boolean compact = getResources().getConfiguration().screenHeightDp < 650;
-    LinearLayout content = vertical();
-    content.setPadding(dp(18), dp(6), dp(18), 0);
-    if (compact) {
-      ScrollView homeScroll = new ScrollView(this);
-      homeScroll.setVerticalScrollBarEnabled(false);
-      body.addView(homeScroll, lp(-1, -1));
-      homeScroll.addView(content, new ScrollView.LayoutParams(-1, -2));
-    } else body.addView(content, lp(-1, -1));
-    brand(content, true);
-    TextView find = button("⌕   Search your applications", () -> go("library"));
-    find.setGravity(Gravity.CENTER_VERTICAL);
-    find.setTextColor(muted);
-    add(content, find, dp(48));
-    space(content, 10);
-    if (profile.feature("widgets")) {
-      LinearLayout time = card(content);
-      time.setGravity(Gravity.CENTER);
-      clock = text("", Math.min(64, widthDp() * .165f), foreground);
-      clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-      clock.setGravity(Gravity.CENTER);
-      add(time, clock, -2);
-      date = text("", 12, muted);
-      date.setGravity(Gravity.CENTER);
-      add(time, date, -2);
-      LinearLayout battery = card(content);
-      LinearLayout line = horizontal();
-      TextView symbol = text("ϟ", 30, 0xff09f1af);
-      line.addView(symbol, lp(dp(35), dp(36)));
-      batteryText = title("", 20);
-      line.addView(batteryText, new LinearLayout.LayoutParams(0, -2, 1));
-      line.addView(text("›", 24, accent), lp(dp(20), -2));
-      add(battery, line, -2);
-      batteryBar = meter(0, 0xff00edb2);
-      add(battery, batteryBar, dp(10));
-      battery.setOnClickListener(v -> go("health"));
-      battery.setContentDescription("Battery. Open Phone Status");
+    LinearLayout content=vertical();content.setPadding(dp(18),dp(6),dp(18),0);
+    body.addView(content,lp(-1,-1));
+    boolean tiny=getResources().getConfiguration().screenHeightDp<500;
+    if(profile.feature("widgets") && prefs.bool("widget_clock",true)) {
+      LinearLayout time=card(content);time.setGravity(Gravity.CENTER);
+      clock=text("",tiny?30:Math.min(56,widthDp()*.15f),foreground);
+      clock.setTypeface(Typeface.create("sans-serif-light",Typeface.NORMAL));clock.setGravity(Gravity.CENTER);
+      add(time,clock,-2);date=text("",11,muted);date.setGravity(Gravity.CENTER);add(time,date,-2);
     }
-    ScrollView sc = new ScrollView(this);
-    sc.setVerticalScrollBarEnabled(false);
-    content.addView(sc, compact ? lp(-1, -2) : new LinearLayout.LayoutParams(-1, 0, 1));
-    LinearLayout apps = vertical();
-    sc.setFillViewport(true);
-    apps.setGravity(Gravity.CENTER_VERTICAL);
-    sc.addView(apps, new ScrollView.LayoutParams(-1, -2));
-    List<AppCatalog.Entry> selected = new ArrayList<>();
-    for (String id : prefs.list("home_apps")) {
-      AppCatalog.Entry e = entry(id);
-      if (e != null) selected.add(e);
+    if(profile.feature("widgets") && prefs.bool("widget_battery",true)) {
+      LinearLayout battery=card(content);LinearLayout line=horizontal();
+      line.addView(text("ϟ",24,0xff09f1af),lp(dp(30),dp(30)));
+      batteryText=title("",tiny?14:18);line.addView(batteryText,new LinearLayout.LayoutParams(0,-2,1));
+      add(battery,line,-2);batteryBar=meter(0,0xff00edb2);add(battery,batteryBar,dp(6));
+      battery.setOnClickListener(v->go("health"));battery.setContentDescription("Battery. Open Phone Status");
     }
-    homeVisibleCount = selected.size();
-    int pageSize = 6, pages = Math.max(1, (selected.size() + pageSize - 1) / pageSize);
-    homePage = Math.min(homePage, pages - 1);
-    int from = homePage * pageSize, to = Math.min(from + pageSize, selected.size());
-    if (from < to) homeGrid(apps, selected.subList(from, to));
-    else
-      add(
-          apps,
-          text(
-              loaded
-                  ? "Open App Library and hold an app to add a shortcut."
-                  : "Finding your applications…",
-              14,
-              muted),
-          dp(80));
-    apps.setOnLongClickListener(
-        v -> {
-          editing = false;
-          go("edit");
-          return true;
-        });
-    LinearLayout dots = horizontal();
-    dots.setGravity(Gravity.CENTER);
-    for (int i = 0; i < pages; i++) {
-      final int number = i;
-      TextView dot = text(i == homePage ? "●" : "·", 18, i == homePage ? accent : muted);
-      dot.setGravity(Gravity.CENTER);
-      dots.addView(dot, lp(dp(44), dp(32)));
-      dot.setContentDescription("Home page " + (i + 1));
-      dot.setOnClickListener(
-          v -> {
-            homePage = number;
-            redraw();
-          });
-    }
-    add(content, dots, dp(32));
-    LinearLayout dock = horizontal();
-    dock.setPadding(dp(6), dp(8), dp(6), dp(8));
-    decorate(dock, 24);
-    for (String id : prefs.list("dock_apps")) {
-      AppCatalog.Entry e = entry(id);
-      if (e != null)
-        dock.addView(appIcon(e, "dock", false), new LinearLayout.LayoutParams(0, -2, 1));
-    }
-    if (dock.getChildCount() == 0)
-      dock.addView(
-          button(
-              "Customize dock",
-              () -> {
-                editing = true;
-                go("edit");
-              }),
-          lp(-1, -2));
-    dock.setOnLongClickListener(
-        v -> {
-          editing = true;
-          go("edit");
-          return true;
-        });
-    add(content, dock, -2);
+    List<AppCatalog.Entry> selected=new ArrayList<>();
+    for(String id:prefs.list("home_apps")){AppCatalog.Entry e=entry(id);if(e!=null && selected.size()<9)selected.add(e);}
+    homeVisibleCount=selected.size();
+    LauncherGrid grid=new LauncherGrid(this,prefs.str("home_layout","grid").equals("honey"),iconDp("home",selected.size()),prefs.num("label_size",12),dp(prefs.num("icon_spacing",8)));
+    for(AppCatalog.Entry e:selected)grid.addView(appIcon(e,"home",false));
+    content.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+    grid.setContentDescription("Home application grid");
+    grid.setOnLongClickListener(v->{editing=false;go("edit");return true;});
+    LinearLayout dock=horizontal();dock.setPadding(dp(4),dp(tiny?3:6),dp(4),dp(tiny?3:6));decorate(dock,24);
+    for(String id:prefs.list("dock_apps")){AppCatalog.Entry e=entry(id);if(e!=null)dock.addView(appIcon(e,"dock",false),new LinearLayout.LayoutParams(0,-2,1));}
+    if(dock.getChildCount()==0)dock.addView(button("Customize dock",()->{editing=true;go("edit");}),lp(-1,dp(48)));
+    add(content,dock,-2);
   }
 
   private int iconDp(String where, int count) {
@@ -1018,7 +919,7 @@ public final class MainActivity extends Activity {
     catalog.bind(image, entry);
     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
     image.setPadding(dp(7), dp(7), dp(7), dp(7));
-    decorate(image, honey ? size : size / 4);
+    decorate(image, size / 4);
     if (honey) image.setClipToOutline(true);
     cell.addView(image, lp(dp(size), dp(size)));
     TextView label = text(entry.label, prefs.num("label_size", 12), foreground);
@@ -1070,7 +971,6 @@ public final class MainActivity extends Activity {
     l.setPadding(dp(18), dp(8), dp(18), 0);
     body.addView(l, lp(-1, -1));
     brand(l, false);
-    heading(l, "YOUR APPLICATIONS", "App Library");
     search = new EditText(this);
     search.setSingleLine(true);
     search.setTextSize(16);
@@ -1084,14 +984,19 @@ public final class MainActivity extends Activity {
             | android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS);
     add(l, search, dp(48));
     space(l, 8);
-    add(l, text("Hold an app for shortcuts and app information", 11, muted), dp(28));
     libraryGrid = new GridView(this);
     libraryGrid.setVerticalScrollBarEnabled(false);
-    libraryGrid.setNumColumns(columns("library", entries.size()));
-    libraryGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+    int cols=columns("library", entries.size());
+    libraryGrid.setNumColumns(cols);
+    if(prefs.str("layout","grid").equals("honey")){
+      libraryGrid.setStretchMode(GridView.NO_STRETCH);
+      libraryGrid.setColumnWidth((int)(dp(widthDp()-36)/(cols+.5f)));
+      libraryGrid.setGravity(Gravity.LEFT);
+    }
+    if(!prefs.str("layout","grid").equals("honey")) libraryGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
     libraryGrid.setVerticalSpacing(dp(9));
     libraryGrid.setHorizontalSpacing(dp(4));
-    libraryGrid.setClipToPadding(false);
+    libraryGrid.setClipToPadding(true);
     libraryGrid.setPadding(0, dp(8), 0, dp(12));
     l.addView(libraryGrid, new LinearLayout.LayoutParams(-1, 0, 1));
     libraryAdapter = new AppAdapter();
@@ -1108,6 +1013,8 @@ public final class MainActivity extends Activity {
             libraryQuery = s.toString();
             libraryPosition = 0;
             filterApps(libraryQuery);
+            ui.removeCallbacks(clearLibrarySearch);
+            if(!libraryQuery.isEmpty())ui.postDelayed(clearLibrarySearch,10000);
           }
 
           public void afterTextChanged(Editable e) {}
@@ -1166,7 +1073,7 @@ public final class MainActivity extends Activity {
             });
       }
       v.setTranslationX(
-          honey && position / Math.max(1, libraryGrid.getNumColumns()) % 2 == 1 ? dp(6) : 0);
+          honey && position / Math.max(1, libraryGrid.getNumColumns()) % 2 == 1 ? libraryGrid.getColumnWidth()/2f : 0);
       return v;
     }
   }
@@ -1184,7 +1091,7 @@ public final class MainActivity extends Activity {
       List<String> history = prefs.list("history");
       history.remove(e.id);
       history.add(0, e.id);
-      if (history.size() > 20) history = new ArrayList<>(history.subList(0, 20));
+      int limit=prefs.num("history_limit",20); if (history.size() > limit) history = new ArrayList<>(history.subList(0, limit));
       prefs.list("history", history);
     } catch (RuntimeException ex) {
       toast("This application is unavailable");
@@ -1202,7 +1109,7 @@ public final class MainActivity extends Activity {
               "Android app information"
             },
             (dialog, which) -> {
-              if (which == 0) toggleShortcut("home_apps", e.id, 36);
+              if (which == 0) toggleShortcut("home_apps", e.id, 9);
               else if (which == 1) toggleShortcut("dock_apps", e.id, 4);
               else {
                 ComponentName cn = ComponentName.unflattenFromString(e.id);
@@ -1246,12 +1153,15 @@ public final class MainActivity extends Activity {
     space(l, 10);
     String key = editing ? "dock_apps" : "home_apps";
     List<String> picked = prefs.list(key);
+    for(String id:picked){AppCatalog.Entry item=entry(id);if(item==null)continue;
+      action(l,"Arrange "+item.label,"Move earlier, later or remove",()->new AlertDialog.Builder(this).setTitle(item.label).setItems(new String[]{"Move earlier","Move later","Remove"},(d,which)->{List<String> order=prefs.list(key);int at=order.indexOf(id);if(at<0)return;if(which==2)order.remove(at);else{int target=Math.max(0,Math.min(order.size()-1,at+(which==0?-1:1)));Collections.swap(order,at,target);}prefs.list(key,order);redraw();}).show());}
+
     for (AppCatalog.Entry e : entries)
       action(
           l,
           (picked.contains(e.id) ? "✓  " : "＋  ") + e.label,
           picked.contains(e.id) ? "Remove shortcut" : "Add shortcut",
-          () -> toggleShortcut(key, e.id, editing ? 4 : 36));
+          () -> toggleShortcut(key, e.id, editing ? 4 : 9));
   }
 
   private void health() {
@@ -1305,6 +1215,10 @@ public final class MainActivity extends Activity {
         formatBytes(total - free) + " used",
         formatBytes(free) + " available of " + formatBytes(total),
         (int) ((total - free) * 100 / Math.max(1, total)));
+    Compatibility capabilities=new Compatibility(this);
+    android.os.Debug.MemoryInfo own=new android.os.Debug.MemoryInfo(); android.os.Debug.getMemoryInfo(own);
+    metric(l,"Launcher process",formatBytes(own.getTotalPss()*1024L),"Process PSS · separate from device RAM",0);
+    action(l,"Display and compatibility",capabilities.width+" × "+capabilities.height+" · "+capabilities.density+" dpi · API "+Build.VERSION.SDK_INT+" · "+(capabilities.lowRam?"Android low-RAM":"standard memory class"),()->toast("Blur: "+capabilities.blur+" · processors: "+capabilities.processors));
     action(
         l,
         "Android " + Build.VERSION.RELEASE,
@@ -1403,9 +1317,11 @@ public final class MainActivity extends Activity {
       "android.settings.ZEN_MODE_SETTINGS",
       "android.settings.TETHER_SETTINGS"
     };
-    for (int i = 0; i < names.length; i += 3) {
+    int controlColumns=prefs.num("control_columns",3);
+    for (int i = 0; i < names.length; i += controlColumns) {
       LinearLayout row = horizontal();
-      for (int j = i; j < Math.min(i + 3, names.length); j++) {
+      for (int j = i; j < Math.min(i + controlColumns, names.length); j++) {
+        if(!prefs.bool("control_"+j,true))continue;
         final String setting = actions[j];
         LinearLayout tile = vertical();
         tile.setGravity(Gravity.CENTER);
@@ -1416,7 +1332,7 @@ public final class MainActivity extends Activity {
         symbol.setTag("accent_icon");
         symbol.setImageTintList(ColorStateList.valueOf(accent));
         symbol.setPadding(0, dp(3), 0, dp(3));
-        add(tile, symbol, dp(38));
+        add(tile, symbol, dp(prefs.num("control_icon",38)));
         TextView name = title(names[j], 12);
         name.setGravity(Gravity.CENTER);
         add(tile, name, dp(33));
@@ -1428,7 +1344,7 @@ public final class MainActivity extends Activity {
         tile.setContentDescription(names[j] + ". " + state[j]);
         tile.setOnClickListener(v -> open(new Intent(setting)));
         row.addView(tile, new LinearLayout.LayoutParams(0, -2, 1));
-        if (j < i + 2) gap(row, 8);
+        if (j < i + controlColumns-1) gap(row, prefs.num("control_spacing",8));
       }
       add(l, row, -2);
       space(l, 10);
@@ -1462,7 +1378,7 @@ public final class MainActivity extends Activity {
               toast("Android did not allow volume control");
             }
           });
-    mediaCard(l);
+    if(prefs.bool("control_media",true))mediaCard(l);
     action(
         l,
         "Notifications",
@@ -1715,79 +1631,38 @@ public final class MainActivity extends Activity {
   }
 
   private void recents() {
-    LinearLayout l = vertical();
-    l.setPadding(dp(18), dp(8), dp(18), 0);
-    body.addView(l, lp(-1, -1));
-    brand(l, false);
-    heading(l, "MULTITASKING / LAUNCH HISTORY", "Recent Apps");
-    add(l, text("Swipe cards to browse. Tap an app to reopen it.", 12, muted), dp(35));
-    HorizontalScrollView carousel = new HorizontalScrollView(this);
-    carousel.setHorizontalScrollBarEnabled(false);
-    carousel.setFillViewport(true);
-    l.addView(carousel, new LinearLayout.LayoutParams(-1, 0, 1));
-    LinearLayout row = horizontal();
-    row.setGravity(Gravity.CENTER_VERTICAL);
-    row.setPadding(dp(4), dp(18), dp(4), dp(18));
-    carousel.addView(row, new HorizontalScrollView.LayoutParams(-2, -1));
-    int count = 0;
-    for (String id : prefs.list("history")) {
-      AppCatalog.Entry e = entry(id);
-      if (e == null) continue;
-      count++;
-      LinearLayout c = vertical();
-      c.setGravity(Gravity.CENTER);
-      c.setPadding(dp(18), dp(20), dp(18), dp(20));
-      decorate(c, 30);
-      LinearLayout.LayoutParams cardParams = lp(dp(Math.min(285, widthDp() - 70)), -1);
-      cardParams.setMargins(0, dp(12 + ((count - 1) % 3) * 6), dp(16), dp(12));
-      row.addView(c, cardParams);
-      add(c, title(e.label, 23), dp(48));
-      LinearLayout identity = vertical();
-      identity.setGravity(Gravity.CENTER);
-      c.addView(identity, new LinearLayout.LayoutParams(-1, 0, 1));
-      ImageView icon = new ImageView(this);
-      catalog.bind(icon, e);
-      identity.addView(icon, lp(dp(100), dp(100)));
-      space(identity, 20);
-      add(identity, button("Reopen application", () -> launch(e)), -2);
-      add(c, text("Launcher history · no live task preview", 11, muted), dp(40));
-      add(
-          c,
-          button(
-              "Remove from history",
-              () -> {
-                List<String> saved = prefs.list("history");
-                saved.remove(id);
-                prefs.list("history", saved);
-                redraw();
-              }),
-          dp(48));
+    LinearLayout l=vertical();l.setPadding(dp(18),dp(8),dp(18),0);body.addView(l,lp(-1,-1));
+    heading(l,"LAUNCH HISTORY","Recent Apps");
+    String style=prefs.str("recent_layout","layered");
+    boolean horizontal=style.equals("horizontal"),compact=style.equals("grid"),layered=style.equals("layered");
+    LinearLayout cards=horizontal?horizontal():vertical();
+    if(horizontal){HorizontalScrollView sc=new HorizontalScrollView(this);sc.setHorizontalScrollBarEnabled(false);sc.addView(cards,new HorizontalScrollView.LayoutParams(-2,-1));l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));}
+    else {ScrollView sc=new ScrollView(this);sc.setVerticalScrollBarEnabled(false);sc.addView(cards);l.addView(sc,new LinearLayout.LayoutParams(-1,0,1));}
+    List<String> valid=new ArrayList<>();LinearLayout gridRow=null;
+    for(String id:prefs.list("history")){
+      AppCatalog.Entry e=entry(id);if(e==null)continue;valid.add(id);
+      LinearLayout c=vertical();c.setPadding(dp(14),dp(12),dp(14),dp(12));decorate(c,24);
+      LinearLayout head=horizontal();ImageView icon=new ImageView(this);catalog.bind(icon,e);head.addView(icon,lp(dp(compact?40:48),dp(compact?40:48)));gap(head,10);
+      TextView name=title(e.label,compact?14:18);head.addView(name,new LinearLayout.LayoutParams(0,-2,1));add(c,head,-2);
+      if(!compact)add(c,text("Application · launcher history",11,muted),dp(24));
+      add(c,button("Reopen application",()->launch(e)),dp(48));
+      add(c,button("Remove from history",()->{List<String> saved=prefs.list("history");saved.remove(id);prefs.list("history",saved);redraw();}),dp(48));
+      c.setOnClickListener(v->launch(e));c.setContentDescription("Reopen "+e.label);
+      if(compact){if(gridRow==null || gridRow.getChildCount()==2){gridRow=horizontal();add(cards,gridRow,-2);}LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));gridRow.addView(c,cp);}
+      else {LinearLayout.LayoutParams cp=lp(horizontal?dp(Math.min(prefs.num("recent_size",240),widthDp()-60)):-1,-2);int gap=prefs.num("recent_spacing",12);cp.setMargins(layered?dp((valid.size()%3)*5):0,layered&&valid.size()>1?-dp(20):dp(gap),horizontal?dp(gap):0,0);cards.addView(c,cp);}
     }
-    if (count == 0) {
-      LinearLayout empty = vertical();
-      empty.setGravity(Gravity.CENTER);
-      add(empty, title("A fresh start", 26), -2);
-      space(empty, 12);
-      add(empty, text("Applications you launch with EaglePort appear here.", 14, muted), -2);
-      row.addView(empty, lp(dp(Math.max(180, widthDp() - 50)), -1));
-    }
-    space(l, 10);
-    add(
-        l,
-        button(
-            "Clear launcher history",
-            () -> {
-              prefs.list("history", new ArrayList<>());
-              redraw();
-            }),
-        dp(48));
-    add(l, text("Clearing history does not close or force-stop Android apps.", 11, muted), dp(40));
+    if(loaded && !valid.equals(prefs.list("history")))prefs.list("history",valid);
+    if(valid.isEmpty())add(cards,text("Applications you launch with EaglePort appear here.",16,muted),dp(100));
+    add(l,button("Clear launcher history",()->{prefs.list("history",new ArrayList<>());redraw();}),dp(48));
+    add(l,text("Clearing history does not close Android apps. Live task screenshots are unavailable to ordinary launchers.",11,muted),-2);
   }
 
   private void settingsPage() {
     LinearLayout l = scroll();
     brand(l, false);
     heading(l, "MAKE YOUR PHONE YOUR OWN", "Launcher Settings");
+    if(page.equals("settings")){settingsIndex(l);return;}
+    String category=page.substring("settings:".length());
     section(l, "Appearance");
     settingToggle(
         l, "Show EaglePort logo", "Show the approved eagle on Home", "show_logo", true, false);
@@ -1862,7 +1737,7 @@ public final class MainActivity extends Activity {
     action(
         l,
         "Home shortcuts",
-        "Choose up to 36 apps across pages",
+        "Choose up to nine apps on one screen",
         () -> {
           editing = false;
           go("edit");
@@ -1901,7 +1776,7 @@ public final class MainActivity extends Activity {
     settingToggle(
         l,
         "Automatic hardware adaptation",
-        "Recommend Lite on low-RAM devices or memory pressure",
+        "Safety reductions preserve your selected profile",
         "adaptive",
         true,
         true);
@@ -1909,8 +1784,8 @@ public final class MainActivity extends Activity {
         l,
         "Performance profile",
         "performance",
-        new String[] {"lite", "balanced", "rich", "custom"},
-        new String[] {"Lite Mode", "Balanced Mode", "Rich Mode", "Custom Mode"},
+        Compatibility.profiles(),
+        Compatibility.labels(),
         true);
     add(
         l,
@@ -2007,11 +1882,71 @@ public final class MainActivity extends Activity {
                         + " authentication, app tasks and system-wide navigation.")
                 .setPositiveButton("Close", null)
                 .show());
+    section(l,"Control Center");
+    settingSlider(l,"Control icon size","control_icon",24,64,38,false);
+    settingSlider(l,"Control spacing","control_spacing",0,20,8,false);
+    settingSlider(l,"Control columns","control_columns",2,4,3,false);
+    settingToggle(l,"Media panel","Show real active sessions","control_media",true,false);
+    String[] controls={"Wi-Fi","Bluetooth","Mobile data","Airplane mode","Do Not Disturb","Hotspot"};
+    for(int i=0;i<controls.length;i++)settingToggle(l,controls[i],"Show settings shortcut","control_"+i,true,false);
+    section(l,"Recent Apps");
+    choice(l,"Recent Apps layout","recent_layout",new String[]{"layered","horizontal","vertical","grid"},new String[]{"Layered glass cards","Horizontal cards","Vertical cards","Compact application grid"},false);
+    settingSlider(l,"Recent card size","recent_size",100,300,200,false);
+    settingSlider(l,"Recent card spacing","recent_spacing",0,32,12,false);
+    settingSlider(l,"Recent history size","history_limit",5,40,20,false);
+    section(l,"Keyboard");
+    action(l,"Enable EaglePort Keyboard","Optional Android input method",()->open(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
+    action(l,"Select keyboard","Choose any enabled Android keyboard",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
+    settingSlider(l,"Keyboard height","keyboard_height",180,340,240,false);
+    settingToggle(l,"Keyboard vibration","Short key feedback","keyboard_vibration",false,false);
+    section(l,"Performance dashboard");
+    add(l,text("Selected: "+profile.selected+" · effective: "+profile.label()+"\nCache: "+profile.cacheKb()+" KiB · wallpaper edge: "+profile.wallpaperEdge()+"px\nBlur supported: "+profile.device.blur+" · low RAM: "+profile.device.lowRam+"\nSafety reductions are temporary; your chosen preferences stay saved.",14,muted),-2);
+    settingSlider(l,"Icon cache (KiB)","cache_kb",512,16384,4096,true);
+    settingSlider(l,"Wallpaper resolution edge","wallpaper_edge",480,2560,1280,true);
+    action(l,"Compare performance profiles","Qualitative tendencies, not benchmark promises",()->new AlertDialog.Builder(this).setTitle("Performance profiles").setMessage("Automatic: stable capability-based choices.\nMaximum Performance: minimal effects, smaller images/cache.\nBattery Saver: minimal animation and background work.\nBalanced: moderate glass and transitions.\nMaximum Visual Quality: supported blur, illuminated glass, larger images.\nCustom: your individual feature choices.\n\nActual RAM, speed and energy savings depend on measured workload.").setPositiveButton("Close",null).show());
+    action(l,"Restore recommended performance","Preserve wallpaper, shortcuts and appearance",()->{prefs.put("performance","auto");applyLive();toast("Automatic Optimization selected");});
+    section(l,"Home Screen");
+    settingToggle(l,"Clock and date","Home widget","widget_clock",true,false);
+    settingToggle(l,"Battery widget","Home widget","widget_battery",true,false);
+    choice(l,"Home layout","home_layout",new String[]{"grid","honey"},new String[]{"Grid","Honeycomb"},false);
+    settingSlider(l,"Icon spacing","icon_spacing",0,24,8,false);
+    filterSettingsCategory(l,category);
     space(l, 14);
-    TextView credit = text("EaglePort OS v1.1 · By Ntirenganya Janvier Coder", 11, muted);
+    TextView credit = text("EaglePort OS v2.0.1_Pro · By Ntirenganya Janvier Coder", 11, muted);
     credit.setGravity(Gravity.CENTER);
     add(l, credit, -2);
   }
+
+  private final String[] categoryNames={"Appearance","Home Screen","App Library","Navigation and Gestures","Control Center","Recent Apps","Notifications","Keyboard","Performance and Optimization","Updates and System","Help and About"};
+  private final String[] categoryKeywords={"theme light dark wallpaper opacity accent color glass blur border","home selected apps arrangement dock honeycomb icon size widgets spacing","library app labels columns search layout honeycomb icon size","navigation gestures indicator tutorial system","control wifi bluetooth brightness media volume icon size","recent history cards layout spacing","notification access mirroring privacy","keyboard typing height vibration enable select","performance optimization automatic maximum battery balanced quality custom cache","updates version default launcher recovery reset system security backup restore","help about welcome guide tutorial permissions"};
+  private void settingsIndex(LinearLayout l){
+    EditText find=new EditText(this);find.setSingleLine(true);find.setHint("Search launcher settings");find.setTextColor(foreground);find.setHintTextColor(muted);decorate(find,20);add(l,find,dp(48));
+    LinearLayout results=vertical();add(l,results,-2);
+    Runnable fill=()->{results.removeAllViews();String q=find.getText().toString().trim().toLowerCase(Locale.ROOT);for(int i=0;i<categoryNames.length;i++){final int index=i;if((categoryNames[i]+" "+categoryKeywords[i]).toLowerCase(Locale.ROOT).contains(q))action(results,categoryNames[i],categoryKeywords[i],()->{settingsFocus=q;go("settings:"+categoryNames[index]);});}};
+    find.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int d){} public void onTextChanged(CharSequence s,int a,int b,int c){fill.run();}public void afterTextChanged(Editable e){}});fill.run();
+  }
+  private void filterSettingsCategory(LinearLayout l,String category){
+    String group="";List<View> remove=new ArrayList<>();
+    for(int i=0;i<l.getChildCount();i++){
+      View v=l.getChildAt(i);if(v instanceof TextView && ((TextView)v).getText().toString().equals(((TextView)v).getText().toString().toUpperCase(Locale.ROOT)))group=((TextView)v).getText().toString();
+      boolean keep=group.isEmpty() || category.equals("Appearance")&&(group.equals("APPEARANCE")||group.equals("WALLPAPER & COLORS"))
+        || (category.equals("Home Screen")||category.equals("App Library"))&&(group.equals("APPLICATION CUSTOMIZATION")||group.equals("HOME SCREEN"))
+        || category.equals("Navigation and Gestures")&&group.equals("NAVIGATION")
+        || category.equals("Control Center")&&group.equals("CONTROL CENTER")
+        || category.equals("Recent Apps")&&group.equals("RECENT APPS")
+        || category.equals("Keyboard")&&group.equals("KEYBOARD")
+        || category.equals("Performance and Optimization")&&(group.equals("PERFORMANCE")||group.equals("PERFORMANCE DASHBOARD"))
+        || (category.equals("Updates and System")||category.equals("Notifications")||category.equals("Help and About"))&&group.equals("SYSTEM & MAINTENANCE");
+      if(!keep)remove.add(v);
+    }
+    for(View v:remove)l.removeView(v);
+    TextView categoryTitle=title(category,23);l.addView(categoryTitle,0,lp(-1,dp(54)));
+    if(!settingsFocus.isEmpty()){
+      String query=settingsFocus;settingsFocus="";
+      l.post(()->{for(int i=0;i<l.getChildCount();i++){View v=l.getChildAt(i);if(viewText(v).toLowerCase(Locale.ROOT).contains(query)){pageScroll.smoothScrollTo(0,v.getTop());v.setFocusableInTouchMode(true);v.requestFocus();break;}}});
+    }
+  }
+  private String viewText(View v){if(v instanceof TextView)return ((TextView)v).getText().toString();StringBuilder b=new StringBuilder();if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)b.append(viewText(((ViewGroup)v).getChildAt(i))).append(' ');return b.toString();}
 
   private void settingToggle(
       LinearLayout parent,
@@ -2090,7 +2025,7 @@ public final class MainActivity extends Activity {
     add(c, title(name, 16), -2);
     int current =
         Arrays.asList(values)
-            .indexOf(prefs.str(key, key.equals("performance") ? "balanced" : values[0]));
+            .indexOf(prefs.str(key, key.equals("performance") ? "auto" : values[0]));
     TextView selected = button(labels[Math.max(0, current)] + "   ⌄", () -> {});
     selected.setGravity(Gravity.CENTER_VERTICAL);
     space(c, 5);
@@ -2455,8 +2390,8 @@ public final class MainActivity extends Activity {
             l,
             "Performance",
             "performance",
-            new String[] {"lite", "balanced", "rich", "custom"},
-            new String[] {"Lite Mode", "Balanced Mode", "Rich Mode", "Custom Mode"},
+            Compatibility.profiles(),
+            Compatibility.labels(),
             true);
         settingToggle(
             l, "Automatic adaptation", "Follow Android's memory signals", "adaptive", true, true);
