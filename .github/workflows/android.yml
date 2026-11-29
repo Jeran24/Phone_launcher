@@ -90,7 +90,7 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -memory ${{ matrix.ram }}
+          emulator-options: -no-window -gpu software -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -memory ${{ matrix.ram }}
           script: |
             adb install -r apk/app-debug.apk
             python3 scripts/android_smoke.py
