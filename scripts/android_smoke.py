@@ -256,9 +256,17 @@ def main():
     # Exercise the optional Android input method without collecting typed content.
     shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
     tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
-    keymap={n.get('text'):list(map(int,re.findall(r'\d+',n.get('bounds')))) for n in nodes().iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.Button'}
+    tree=nodes();grid=next(n for n in tree.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView')
+    ime_top=list(map(int,re.findall(r'\d+',grid.get('bounds'))))[3]
+    density=int(re.findall(r'\d+',shell('wm','density'))[-1])/160
+    width=int(re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1][0])
+    rows=['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫']
+    # UIAutomator's active-window dump omits the separate IME window. Its top
+    # is the resized library boundary; key geometry comes from the actual IME.
     for key in 'camera':
-        x1,y1,x2,y2=keymap[key];shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.1)
+        row=next(i for i,r in enumerate(rows) if key in r);col=rows[row].index(key)
+        x=4*density+(col+.5)*(width-8*density)/len(rows[row]);y=ime_top+6*density+(row+.5)*240*density/4
+        shell('input','tap',round(x),round(y));time.sleep(.1)
     time.sleep(.3)
     assert any(n.get('class')=='android.widget.EditText' and 'camera' in n.get('text','').lower() for n in nodes().iter('node'))
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)

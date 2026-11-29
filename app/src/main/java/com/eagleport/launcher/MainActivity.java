@@ -93,6 +93,9 @@ public final class MainActivity extends Activity {
     public void onReceive(Context c, Intent i) {
       updateClock();
       updateBattery();
+      LinearLayout renderedRoot=root;
+      root.post(()->{if(alive && root==renderedRoot){renderedRoot.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(renderedRoot.getWindowToken(),0);}});
+
     }
   };
   private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
