@@ -139,6 +139,14 @@ public final class EagleKeyboard extends InputMethodService {
         );
         button.setTextColor(light ? 0xff12364e : Color.WHITE);
         button.setAllCaps(false);
+        button.setSingleLine(true);
+        button.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        button.setAutoSizeTextTypeUniformWithConfiguration(
+          10,
+          Math.max(12, Math.min(24, prefs.num("keyboard_key_size", 17))),
+          1,
+          android.util.TypedValue.COMPLEX_UNIT_SP
+        );
         button.setMinWidth(0);
         button.setMinimumWidth(0);
         button.setPadding(0, 0, 0, 0);
