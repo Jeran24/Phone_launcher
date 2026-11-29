@@ -170,6 +170,7 @@ def extra_customization():
 
 def main():
     shell('settings','put','secure','immersive_mode_confirmations','confirmed')
+    shell('settings','put','secure','show_ime_with_hard_keyboard','1')
     shell('wm','size','480x960');shell('wm','density','200')
     shell('settings','put','system','screen_off_timeout','1800000')
     shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
@@ -258,8 +259,12 @@ def main():
     # Exercise the optional Android input method without collecting typed content.
     shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
     tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
-    tree=nodes();grid=next(n for n in tree.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView')
-    ime_top=list(map(int,re.findall(r'\d+',grid.get('bounds'))))[3]
+    for attempt in range(4):
+        tree=nodes();grid=next(n for n in tree.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView')
+        ime_top=list(map(int,re.findall(r'\d+',grid.get('bounds'))))[3]
+        if ime_top<760:break
+        shell('input','tap',100,70);time.sleep(1)
+    (OUT/'input-method-state.txt').write_text(shell('dumpsys','input_method'))
     assert ime_top<760,'IME did not resize the fixture; refusing to tap launcher navigation as keyboard keys'
     density=int(re.findall(r'\d+',shell('wm','density'))[-1])/160
     width=int(re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1][0])
