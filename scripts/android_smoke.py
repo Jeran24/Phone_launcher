@@ -247,10 +247,12 @@ def main():
     screen('09-application-customization')
     shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
     swipe(240,520,240,300);tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
-    screen('10-library-keyboard');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
+    screen('10-library-keyboard') # keep Library active; Back may legitimately leave it when an IME is already hidden
     time.sleep(10.5)
     assert sum(1 for n in nodes().iter('node') if n.get('package')==PACKAGE and n.get('content-desc') not in ('','Back','Home','Recent Apps'))>=2 # full list restored; Settings can be below the viewport
-    assert not any(n.get('class')=='android.widget.EditText' and n.get('text')=='Settings' for n in nodes().iter('node'))
+    edit_fields=[n for n in nodes().iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.EditText']
+    assert edit_fields,'Inactivity test unexpectedly left Library'
+    assert not any(n.get('text')=='Settings' for n in edit_fields)
     results.append({'assertion':'library search clears after ten seconds','result':'pass'})
     screen('11-library')
     # Exercise the optional Android input method without collecting typed content.
@@ -258,6 +260,7 @@ def main():
     tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
     tree=nodes();grid=next(n for n in tree.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView')
     ime_top=list(map(int,re.findall(r'\d+',grid.get('bounds'))))[3]
+    assert ime_top<760,'IME did not resize the fixture; refusing to tap launcher navigation as keyboard keys'
     density=int(re.findall(r'\d+',shell('wm','density'))[-1])/160
     width=int(re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1][0])
     rows=['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫']
