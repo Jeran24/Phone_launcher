@@ -238,6 +238,9 @@ def main():
         time.sleep(.4)
     (OUT/'keyboard-geometry.txt').write_text(geometry)
     assert entries and bottom<=content and window_bottom<=safe,'Keyboard bottom row is clipped or overlaps Android navigation'
+    row_geometry=re.findall(r'screenTop=(\d+) rowTop=(\d+) rowHeight=(\d+)',geometry)
+    assert row_geometry,'Keyboard did not report its measured key-row position'
+    keyboard_top,row_top,row_height=map(int,row_geometry[-1])
     screen('12-eagle-keyboard')
     results.append({'assertion':'keyboard bottom row stays above system navigation controls','result':'pass'})
     density=int(re.findall(r'\d+',shell('wm','density'))[-1])/160
@@ -247,7 +250,7 @@ def main():
     # is the resized library boundary; key geometry comes from the actual IME.
     for key in 'camera':
         row=next(i for i,r in enumerate(rows) if key in r);col=rows[row].index(key)
-        x=4*density+(col+.5)*(width-8*density)/len(rows[row]);y=ime_top+6*density+(row+.5)*240*density/4
+        x=4*density+(col+.5)*(width-8*density)/len(rows[row]);y=keyboard_top+row_top+(row+.5)*row_height
         shell('input','tap',round(x),round(y));time.sleep(.1)
     time.sleep(.3)
     # Change the emulator's battery service to exercise a real system broadcast;

@@ -128,15 +128,23 @@ public final class EagleKeyboard extends InputMethodService {
       input.getChildAt(3).getHeight() > 0
     ) {
       int bottom = input.getChildAt(3).getBottom();
+      int windowBottom = position[1] + bottom;
+      input.getLocationOnScreen(position);
       String geometry =
         "keysBottom=" +
         bottom +
         " contentBottom=" +
         (input.getHeight() - input.getPaddingBottom()) +
         " windowKeysBottom=" +
-        (position[1] + bottom) +
+        windowBottom +
         " safeWindowBottom=" +
-        (decor.getHeight() - reserved);
+        (decor.getHeight() - reserved) +
+        " screenTop=" +
+        position[1] +
+        " rowTop=" +
+        input.getChildAt(0).getTop() +
+        " rowHeight=" +
+        input.getChildAt(0).getHeight();
       if (!geometry.equals(lastGeometry)) {
         lastGeometry = geometry;
         android.util.Log.d("EaglePortKeyboardLayout", geometry);
