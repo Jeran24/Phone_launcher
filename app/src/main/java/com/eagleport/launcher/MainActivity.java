@@ -620,6 +620,17 @@ public final class MainActivity extends Activity {
     );
   }
 
+  private boolean gestureAnimations(String action) {
+    String destination =
+      action == null ? incomingDestination : gestureDestination(action);
+    return (
+      animations() &&
+      !prefs.str("gesture_quality", "standard").equals("off") &&
+      (!(page.equals("recents") || "recents".equals(destination)) ||
+        profile.feature("recent_animations"))
+    );
+  }
+
   private void rememberPosition() {
     if (pageScroll != null) scrollPositions.put(page, pageScroll.getScrollY());
     if (search != null) libraryQuery = search.getText().toString();
@@ -993,26 +1004,32 @@ public final class MainActivity extends Activity {
   }
 
   private void followGesture(String action, float dx, float dy) {
-    if (!animations()) return;
+    if (!gestureAnimations(action)) return;
     String destination = gestureDestination(action);
+    if (destination.equals(page)) return;
     if (!destination.equals(page) && !destination.equals(incomingDestination)) {
       clearIncomingPage();
       incomingDestination = destination;
-      incomingPage = buildPageContent(destination);
-      incomingClip = new FrameLayout(this);
-      incomingClip.setClipChildren(true);
-      incomingClip.addView(incomingPage, new FrameLayout.LayoutParams(-1, -1));
-      int[] pos = new int[2],
-        scenePos = new int[2];
-      body.getLocationOnScreen(pos);
-      sceneHost.getLocationOnScreen(scenePos);
-      FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(
-        body.getWidth(),
-        body.getHeight()
-      );
-      bounds.leftMargin = pos[0] - scenePos[0];
-      bounds.topMargin = pos[1] - scenePos[1];
-      sceneHost.addView(incomingClip, 1, bounds);
+      if (!prefs.str("gesture_quality", "standard").equals("reduced")) {
+        incomingPage = buildPageContent(destination);
+        incomingClip = new FrameLayout(this);
+        incomingClip.setClipChildren(true);
+        incomingClip.addView(
+          incomingPage,
+          new FrameLayout.LayoutParams(-1, -1)
+        );
+        int[] pos = new int[2],
+          scenePos = new int[2];
+        body.getLocationOnScreen(pos);
+        sceneHost.getLocationOnScreen(scenePos);
+        FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(
+          body.getWidth(),
+          body.getHeight()
+        );
+        bounds.leftMargin = pos[0] - scenePos[0];
+        bounds.topMargin = pos[1] - scenePos[1];
+        sceneHost.addView(incomingClip, 1, bounds);
+      }
     }
     boolean horizontal = Math.abs(dx) > Math.abs(dy);
     float distance = horizontal ? dp(dx) : dp(dy),
@@ -1030,8 +1047,12 @@ public final class MainActivity extends Activity {
   private void settleGesture(String action) {
     final LinearLayout source = body;
     final View destinationView = incomingPage;
+    if (action != null && gestureDestination(action).equals(page)) {
+      clearIncomingPage();
+      return;
+    }
     if (action == null) {
-      if (animations()) {
+      if (gestureAnimations(null)) {
         body
           .animate()
           .translationX(0)
@@ -1045,7 +1066,7 @@ public final class MainActivity extends Activity {
       } else clearIncomingPage();
       return;
     }
-    if (!animations() || incomingPage == null) {
+    if (!gestureAnimations(action)) {
       clearIncomingPage();
       settledGesture = true;
       go(action);
@@ -1059,17 +1080,20 @@ public final class MainActivity extends Activity {
     float edge =
       (direction >= 0 ? 1 : -1) *
       (horizontal ? body.getWidth() : body.getHeight());
-    incomingPage
+    int duration = prefs.str("gesture_quality", "standard").equals("reduced")
+      ? 80
+      : Math.max(100, Math.min(450, prefs.num("transition_speed", 220)));
+    if (incomingPage != null) incomingPage
       .animate()
       .translationX(0)
       .translationY(0)
-      .setDuration(120)
+      .setDuration(duration)
       .start();
     body
       .animate()
       .translationX(horizontal ? edge : 0)
       .translationY(horizontal ? 0 : edge)
-      .setDuration(120)
+      .setDuration(duration)
       .withEndAction(() -> {
         if (body != source || incomingPage != destinationView) return;
         clearIncomingPage();
@@ -1095,7 +1119,7 @@ public final class MainActivity extends Activity {
     if (root == null) return super.dispatchTouchEvent(event);
     int action = event.getActionMasked();
     if (action == MotionEvent.ACTION_DOWN) {
-      if (incomingClip != null) clearIncomingPage();
+      if (incomingDestination != null) clearIncomingPage();
       gestureDebug(
         "touch root=" +
           System.identityHashCode(root) +
@@ -1706,7 +1730,15 @@ public final class MainActivity extends Activity {
           Intent.FLAG_ACTIVITY_NEW_TASK |
             Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
         );
-      startActivity(intent);
+      ActivityOptions transition =
+        animations() && prefs.bool("app_open_animations", true)
+          ? ActivityOptions.makeCustomAnimation(
+              this,
+              android.R.anim.fade_in,
+              android.R.anim.fade_out
+            )
+          : ActivityOptions.makeCustomAnimation(this, 0, 0);
+      startActivity(intent, transition.toBundle());
       List<String> history = prefs.list("history");
       history.remove(e.id);
       history.add(0, e.id);
@@ -3093,6 +3125,22 @@ public final class MainActivity extends Activity {
       go("edit");
     });
     section(l, "Navigation");
+    choice(
+      l,
+      "Gesture transition detail",
+      "gesture_quality",
+      new String[] { "off", "reduced", "standard" },
+      new String[] { "Off", "Lightweight", "Full page preview" },
+      false
+    );
+    settingToggle(
+      l,
+      "App opening animations",
+      "Follow the performance profile and Android animation settings",
+      "app_open_animations",
+      true,
+      false
+    );
     settingToggle(
       l,
       "Gesture navigation",
@@ -3695,12 +3743,12 @@ public final class MainActivity extends Activity {
     "theme light dark wallpaper opacity accent color glass blur border",
     "home selected apps arrangement dock honeycomb icon size widgets spacing",
     "library app labels columns search layout honeycomb icon size",
-    "navigation gestures indicator tutorial system",
+    "navigation gestures indicator tutorial system animation transitions motion app opening gesture transition detail",
     "control wifi bluetooth brightness media volume icon size",
     "recent history cards layout spacing",
     "notification access mirroring privacy",
     "keyboard typing height vibration enable select",
-    "performance optimization automatic maximum battery balanced quality custom cache",
+    "performance optimization automatic maximum battery balanced quality custom cache blur reflections shadow gradient animation memory resolution background refresh",
     "updates version default launcher recovery reset system security backup restore",
     "help about welcome guide tutorial permissions",
   };
@@ -3905,7 +3953,9 @@ public final class MainActivity extends Activity {
     String fallback = values[0];
     if (key.equals("performance")) fallback = "auto";
     else if (key.equals("blur_quality")) fallback = "medium";
-    else if (key.equals("animation_quality")) fallback = "standard";
+    else if (
+      key.equals("animation_quality") || key.equals("gesture_quality")
+    ) fallback = "standard";
     else if (
       key.equals("glass_quality") || key.equals("gradient_quality")
     ) fallback = "high";
