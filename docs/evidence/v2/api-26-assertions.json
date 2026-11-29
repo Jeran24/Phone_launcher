@@ -6,7 +6,7 @@
   {
     "assertion": "real installed app launches and enters history",
     "result": "pass",
-    "package": "com.android.settings"
+    "package": "com.google.android.calendar"
   },
   {
     "assertion": "Recent Apps",
@@ -49,6 +49,14 @@
     "result": "pass"
   },
   {
+    "assertion": "keyboard bottom row stays above system navigation controls",
+    "result": "pass"
+  },
+  {
+    "assertion": "battery updates preserve active keyboard input",
+    "result": "pass"
+  },
+  {
     "assertion": "optional keyboard enables and renders",
     "result": "pass"
   },
@@ -65,7 +73,7 @@
     "result": "pass"
   },
   {
-    "assertion": "no fatal Android runtime exceptions",
+    "assertion": "no fatal launcher Java runtime exceptions",
     "result": "pass"
   }
 ]

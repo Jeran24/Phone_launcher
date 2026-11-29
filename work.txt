@@ -412,3 +412,25 @@ the repository run list. No Android16 success is claimed.
 Provided debug APK remains verified build1d6b1bf from46251807190; later application
 source is unchanged. Signing/package records are in docs/evidence/v2/distribution.
 README now points to v2 screenshots and explains manual workflow dispatch.
+
+
+Final v2.0.1 Pro delivery — run 46293351194 — 2026-11-29
+This entry supersedes earlier pending/manual-only v2 status entries.
+Source: feba7ed76a9d2d3c84c99ee093bc8aafe4136aee; application source: feba7ed76a9d2d3c84c99ee093bc8aafe4136aee.
+Automatic push/PR CI is restored; documentation-only changes skip CI. Manual
+dispatch retains API selection. Distinct revisions verify independently; repeat
+runs of the same revision queue without cancelling active checks. New commits use plain English descriptions.
+Build and 12 unit tests pass; lint zero errors/28 advisories.
+All nine API jobs (26/28/29/30/31/33/34/35/36) pass in https://github.com/Jeran24/Phone_launcher/actions/runs/46293351194.
+Final changes include real native page previews, two-page and lightweight
+gestures, complete-before-attach rendering, stale callback guards, in-place
+catalog refresh, input focus preserved on clock/battery updates, nine-app compact
+layouts, keyboard appearance, glass/gradient/shadow controls and independent
+gesture/app-opening transitions. The SystemUI tutorial fixture handles Android16.
+APK 137174 bytes; SHA256 3cb5858a61fcacbf232325342f3fd5c8e09b13b4a9ddbf5dd688d886db2cf8b3.
+Local: output/apk/EaglePort-v2.0.1_Pro-debug.apk and checksum file.
+Evidence: docs/redesign-v2.0.1.md, docs/evidence/v2, docs/screenshots/v2.
+Package version remains the user's 2.0.1, code20101, with Pro as edition label.
+Original signing identity and standalone ocean wallpaper remain unavailable.
+A true 1GB physical phone is unverified: API26 emulator allocation is1536MiB.
+No production publication, force push or original-checkout reset occurred.

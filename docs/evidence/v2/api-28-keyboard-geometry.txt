@@ -1,0 +1,4 @@
+--------- beginning of main
+--------- beginning of system
+11-29 18:11:06.699  3519  3519 D EaglePortKeyboardLayout: keysBottom=308 contentBottom=248 windowKeysBottom=308 safeWindowBottom=256 screenTop=644 rowTop=8 rowHeight=75
+11-29 18:11:06.867  3519  3519 D EaglePortKeyboardLayout: keysBottom=308 contentBottom=308 windowKeysBottom=308 safeWindowBottom=316 screenTop=584 rowTop=8 rowHeight=75

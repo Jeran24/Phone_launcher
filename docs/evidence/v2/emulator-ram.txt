@@ -1,0 +1,2 @@
+2026-11-29T18:08:09.2981588Z   emulator-options: -no-window -gpu software -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -memory 1024
+2026-11-29T18:09:01.3662943Z INFO         | Increasing RAM size to 1536MB

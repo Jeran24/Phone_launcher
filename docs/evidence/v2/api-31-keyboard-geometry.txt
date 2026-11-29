@@ -1,0 +1,3 @@
+--------- beginning of main
+11-29 18:12:07.290  2177  2177 D EaglePortKeyboardLayout: keysBottom=308 contentBottom=182 windowKeysBottom=308 safeWindowBottom=190 screenTop=644 rowTop=8 rowHeight=75
+11-29 18:12:07.333  2177  2177 D EaglePortKeyboardLayout: keysBottom=308 contentBottom=308 windowKeysBottom=308 safeWindowBottom=316 screenTop=518 rowTop=8 rowHeight=75

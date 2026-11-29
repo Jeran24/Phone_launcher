@@ -1,0 +1,66 @@
+Load: 2.77 / 0.61 / 0.2
+CPU usage from 188918ms to 183896ms ago (2026-11-29 18:09:26.559 to 2026-11-29 18:09:26.503):
+  39% 1628/system_server: 25% user + 13% kernel / faults: 19302 minor 171 major
+  7.9% 1402/surfaceflinger: 2.5% user + 5.3% kernel / faults: 158 minor
+  7.7% 1489/kworker/u5:0: 0% user + 7.7% kernel
+  7.1% 1522/kworker/u5:2: 0% user + 7.1% kernel
+  4.9% 1//init: 1.3% user + 3.5% kernel / faults: 236 minor
+  2.5% 1491/dmcrypt_write: 0% user + 2.5% kernel
+  1.9% 1502/jbd2/dm-0-8: 0% user + 1.9% kernel
+  0.9% 1529/media.codec: 0.5% user + 0.3% kernel / faults: 1980 minor 36 major
+  0.7% 1507/zygote: 0.2% user + 0.5% kernel / faults: 3380 minor
+  1.1% 1333/logd: 0.5% user + 0.5% kernel / faults: 159 minor
+  1.1% 1334/servicemanager: 0.5% user + 0.5% kernel
+  1.1% 1393/android.hardware.graphics.composer@2.1-service: 0% user + 1.1% kernel / faults: 64 minor
+  0.9% 530/kswapd0: 0% user + 0.9% kernel
+  0.5% 1530/rild: 0.3% user + 0.2% kernel / faults: 12 minor 8 major
+  0.4% 1326/kworker/0:1H: 0% user + 0.4% kernel
+  0.4% 1518/netd: 0.1% user + 0.3% kernel / faults: 1244 minor 2 major
+  0.2% 4/kworker/0:0: 0% user + 0.2% kernel
+  0.3% 1335/hwservicemanager: 0% user + 0.3% kernel / faults: 231 minor
+  0.2% 1345/vold: 0.2% user + 0% kernel / faults: 134 minor
+  0.2% 1383/adbd: 0.1% user + 0.1% kernel / faults: 326 minor
+  0.2% 1385/android.hidl.allocator@1.0-service: 0.2% user + 0% kernel
+  0.2% 1392/android.hardware.graphics.allocator@2.0-service: 0.2% user + 0% kernel / faults: 18 minor
+  0.2% 1394/android.hardware.power@1.0-service: 0.2% user + 0% kernel
+  0.2% 1395/android.hardware.sensors@1.0-service: 0.2% user + 0% kernel / faults: 25 minor
+  0.3% 1436/logcat: 0.3% user + 0% kernel / faults: 5 minor
+  0.3% 1508/audioserver: 0.3% user + 0% kernel / faults: 15 minor
+  0.3% 1511/installd: 0.1% user + 0.1% kernel / faults: 52 minor
+  0.2% 1514/media.extractor: 0.1% user + 0.1% kernel / faults: 128 minor 6 major
+  0.1% 7/rcu_preempt: 0% user + 0.1% kernel
+  0.1% 18/kworker/u4:1: 0% user + 0.1% kernel
+  0.1% 511/kworker/1:1: 0% user + 0.1% kernel
+  0.1% 679/hwrng: 0% user + 0.1% kernel
+  0.1% 1396/android.hardware.wifi@1.0-service: 0% user + 0.1% kernel / faults: 16 minor 3 major
+  0.1% 1401/lmkd: 0% user + 0.1% kernel
+  0.1% 1517/mediaserver: 0.1% user + 0% kernel / faults: 87 minor 1 major
+  0.1% 1521/android.hardware.gnss@1.0-service: 0% user + 0.1% kernel / faults: 36 minor 2 major
+  0.1% 1649/dhcpclient: 0% user + 0.1% kernel / faults: 3 minor
+ +0% 1761/com.google.android.inputmethod.latin: 0% user + 0% kernel
+ +0% 1766/com.google.android.gms.persistent: 0% user + 0% kernel
+ +0% 1781/sdcard: 0% user + 0% kernel
+ +0% 1786/com.android.systemui: 0% user + 0% kernel
+ +0% 1823/webview_zygote32: 0% user + 0% kernel
+ +0% 1901/com.android.phone: 0% user + 0% kernel
+ +0% 1921/com.android.settings:CryptKeeper: 0% user + 0% kernel
+ +0% 1983/wpa_supplicant: 0% user + 0% kernel
+ +0% 1987/com.google.android.setupwizard: 0% user + 0% kernel
+ +0% 2037/com.android.settings: 0% user + 0% kernel
+ +0% 2129/com.google.android.gms: 0% user + 0% kernel
+ +0% 2207/com.android.carrierconfig: 0% user + 0% kernel
+ +0% 2223/com.google.android.dialer: 0% user + 0% kernel
+ +0% 2230/com.google.android.deskclock: 0% user + 0% kernel
+ +0% 2257/com.google.android.ext.services: 0% user + 0% kernel
+ +0% 2280/android.process.acore: 0% user + 0% kernel
+ +0% 2300/com.google.process.gapps: 0% user + 0% kernel
+ +0% 2331/com.google.android.googlequicksearchbox:interactor: 0% user + 0% kernel
+ +0% 2401/com.google.android.apps.nexuslauncher: 0% user + 0% kernel
+ +0% 2450/android.process.media: 0% user + 0% kernel
+ +0% 2505/com.google.android.googlequicksearchbox:search: 0% user + 0% kernel
+ +0% 2512/com.google.android.sdksetup: 0% user + 0% kernel
+ +0% 2554/com.google.android.apps.nexuslauncher:wallpaper_chooser: 0% user + 0% kernel
+ +0% 2574/com.android.printspooler: 0% user + 0% kernel
+ +0% 2587/app_process: 0% user + 0% kernel
+ +0% 2686/<pre-initialized>: 0% user + 0% kernel
+97% TOTAL: 59% user + 36% kernel + 0.5% iowait + 1% softirq

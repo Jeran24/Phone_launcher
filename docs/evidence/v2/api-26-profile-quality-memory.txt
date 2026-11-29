@@ -1,45 +1,45 @@
 Applications Memory Usage (in Kilobytes):
-Uptime: 242011 Realtime: 242011
+Uptime: 248426 Realtime: 248426
 
-** MEMINFO in pid 7580 [com.eagleport.launcher] **
+** MEMINFO in pid 7690 [com.eagleport.launcher] **
                    Pss  Private  Private  SwapPss     Heap     Heap     Heap
                  Total    Dirty    Clean    Dirty     Size    Alloc     Free
                 ------   ------   ------   ------   ------   ------   ------
-  Native Heap    16820    16636        0        0    22016    19586     2429
-  Dalvik Heap     2879     2864        0        0     3015     1479     1536
- Dalvik Other     1260     1260        0        0
-        Stack      488      488        0        0
+  Native Heap    16075    15904        0        0    22016    18391     3624
+  Dalvik Heap     3590     3576        0        0     6158     3079     3079
+ Dalvik Other     1348     1348        0        0
+        Stack      492      492        0        0
        Ashmem        5        0        0        0
     Other dev       52        0       52        0
-     .so mmap     1854      212      108        0
-    .apk mmap     8245        0     3012        0
-    .ttf mmap      472        0      268        0
-    .dex mmap     2190        4      696        0
-    .oat mmap     1043        0       44        0
-    .art mmap     4173     4016        0        0
-   Other mmap      191        4        0        0
+     .so mmap     1840      208       80        0
+    .apk mmap      274        0       12        0
+    .ttf mmap      415        0      212        0
+    .dex mmap     1853        4      400        0
+    .oat mmap     1066        0       12        0
+    .art mmap     4194     4012       36        0
+   Other mmap      170        4        0        0
       Unknown      291      264        0        0
-        TOTAL    39963    25748     4180        0    25031    21065     3965
+        TOTAL    31665    25812      804        0    28174    21470     6703
 
  App Summary
                        Pss(KB)
                         ------
-           Java Heap:     6880
-         Native Heap:    16636
-                Code:     4344
-               Stack:      488
+           Java Heap:     7624
+         Native Heap:    15904
+                Code:      928
+               Stack:      492
             Graphics:        0
-       Private Other:     1580
-              System:    10035
+       Private Other:     1668
+              System:     5049
 
-               TOTAL:    39963       TOTAL SWAP PSS:        0
+               TOTAL:    31665       TOTAL SWAP PSS:        0
 
  Objects
-               Views:       57         ViewRootImpl:        1
+               Views:     1143         ViewRootImpl:        1
          AppContexts:        2           Activities:        1
-              Assets:        9        AssetManagers:       10
-       Local Binders:       14        Proxy Binders:       23
-       Parcel memory:        7         Parcel count:       25
+              Assets:        2        AssetManagers:        3
+       Local Binders:       17        Proxy Binders:       23
+       Parcel memory:        6         Parcel count:       24
     Death Recipients:        0      OpenSSL Sockets:        1
             WebViews:        0
 

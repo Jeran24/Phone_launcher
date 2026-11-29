@@ -1,9 +1,11 @@
 {
-  "source": "1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a",
-  "run": 46251807190,
-  "unit_tests": 11,
+  "source": "feba7ed76a9d2d3c84c99ee093bc8aafe4136aee",
+  "application_source": "feba7ed76a9d2d3c84c99ee093bc8aafe4136aee",
+  "run": 46293351194,
+  "run_url": "https://github.com/Jeran24/Phone_launcher/actions/runs/46293351194",
+  "unit_tests": 12,
   "lint_errors": 0,
-  "lint_warnings": 27,
+  "lint_warnings": 28,
   "passing_apis": [
     26,
     28,
@@ -11,76 +13,85 @@
     30,
     31,
     33,
-    35
-  ],
-  "pending_corrected_tests": [
     34,
+    35,
     36
   ],
   "requested_ram_mib": {
     "26": 1024,
     "other": 2048
   },
-  "observed_api26_ram": "Emulator raised RAM to1536MiB; not a true1GiB test",
+  "observed_api26_ram": "Emulator raised RAM to 1536 MiB; not a true 1 GB phone test",
+  "assertion_counts": {
+    "26": 19,
+    "28": 18,
+    "29": 18,
+    "30": 18,
+    "31": 18,
+    "33": 18,
+    "34": 18,
+    "35": 27,
+    "36": 18
+  },
   "profiles": {
     "26": [
       {
         "profile": "performance",
-        "pss_mib": 22.8,
-        "frames": 23,
-        "janky": "Janky frames: 19 (82.61%)",
+        "pss_mib": 23.7,
+        "frames": 21,
+        "janky": "Janky frames: 10 (47.62%)",
         "start_total_ms": [
-          "69770",
+          "606",
           "0"
         ]
       },
       {
         "profile": "battery",
-        "pss_mib": 22.9,
+        "pss_mib": 24.3,
         "frames": 21,
-        "janky": "Janky frames: 17 (80.95%)",
+        "janky": "Janky frames: 11 (52.38%)",
         "start_total_ms": [
-          "1071",
+          "585",
           "0"
         ]
       },
       {
         "profile": "balanced",
-        "pss_mib": 27.9,
-        "frames": 243,
-        "janky": "Janky frames: 243 (100.00%)",
+        "pss_mib": 30.7,
+        "frames": 151,
+        "janky": "Janky frames: 141 (93.38%)",
         "start_total_ms": [
-          "1258",
+          "963",
           "0"
         ]
       },
       {
         "profile": "quality",
-        "pss_mib": 39.0,
-        "frames": 247,
-        "janky": "Janky frames: 246 (99.60%)",
+        "pss_mib": 30.9,
+        "frames": 147,
+        "janky": "Janky frames: 136 (92.52%)",
         "start_total_ms": [
-          "1323",
+          "794",
           "0"
         ]
       },
       {
         "profile": "custom",
-        "pss_mib": 28.8,
-        "frames": 248,
-        "janky": "Janky frames: 248 (100.00%)",
+        "pss_mib": 31.0,
+        "frames": 154,
+        "janky": "Janky frames: 146 (94.81%)",
         "start_total_ms": [
-          "1279",
+          "731",
           "0"
         ]
       },
       {
         "profile": "auto",
-        "pss_mib": 23.4,
+        "pss_mib": 24.0,
         "frames": 21,
-        "janky": "Janky frames: 16 (76.19%)",
+        "janky": "Janky frames: 11 (52.38%)",
         "start_total_ms": [
-          "1003",
+          "987",
           "0"
         ]
       }
@@ -88,90 +99,82 @@
     "35": [
       {
         "profile": "performance",
-        "pss_mib": 51.5,
-        "frames": 33,
-        "janky": "Janky frames: 20 (60.61%)",
+        "pss_mib": 49.2,
+        "frames": 32,
+        "janky": "Janky frames: 29 (90.62%)",
         "start_total_ms": [
-          "1757"
+          "0",
+          "0"
         ]
       },
       {
         "profile": "battery",
-        "pss_mib": 51.0,
-        "frames": 33,
-        "janky": "Janky frames: 18 (54.55%)",
+        "pss_mib": 49.3,
+        "frames": 31,
+        "janky": "Janky frames: 31 (100.00%)",
         "start_total_ms": [
-          "1611",
+          "0",
           "0"
         ]
       },
       {
         "profile": "balanced",
-        "pss_mib": 54.4,
-        "frames": 281,
-        "janky": "Janky frames: 148 (52.67%)",
+        "pss_mib": 53.8,
+        "frames": 123,
+        "janky": "Janky frames: 121 (98.37%)",
         "start_total_ms": [
-          "1736",
+          "0",
           "0"
         ]
       },
       {
         "profile": "quality",
-        "pss_mib": 53.4,
-        "frames": 133,
-        "janky": "Janky frames: 133 (100.00%)",
+        "pss_mib": 55.5,
+        "frames": 115,
+        "janky": "Janky frames: 111 (96.52%)",
         "start_total_ms": [
-          "1944",
+          "0",
           "0"
         ]
       },
       {
         "profile": "custom",
-        "pss_mib": 54.2,
-        "frames": 279,
-        "janky": "Janky frames: 146 (52.33%)",
+        "pss_mib": 55.6,
+        "frames": 110,
+        "janky": "Janky frames: 107 (97.27%)",
         "start_total_ms": [
-          "1806",
+          "0",
           "0"
         ]
       },
       {
         "profile": "auto",
-        "pss_mib": 51.4,
+        "pss_mib": 49.1,
         "frames": 32,
-        "janky": "Janky frames: 19 (59.38%)",
+        "janky": "Janky frames: 32 (100.00%)",
         "start_total_ms": [
-          "1923",
+          "0",
           "0"
         ]
       }
     ]
   },
   "provided_apk": {
-    "source": "1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a",
-    "version_name": "2.0.1_Pro",
+    "source": "feba7ed76a9d2d3c84c99ee093bc8aafe4136aee",
+    "version_name": "2.0.1",
+    "edition": "Pro",
     "version_code": 20101,
     "package": "com.eagleport.launcher",
-    "bytes": 126914,
-    "sha256": "170d9f36ab416018816deec356effa9480ad7806bec5678e30cbaf815b058a14",
-    "signing": "debug; incompatible with published signing identity"
+    "min_sdk": 26,
+    "target_sdk": 35,
+    "bytes": 137174,
+    "sha256": "3cb5858a61fcacbf232325342f3fd5c8e09b13b4a9ddbf5dd688d886db2cf8b3",
+    "signing": "CI debug; incompatible with the inspected published signing identity"
   },
-  "latest_manual_coverage": {
-    "run": 46253143701,
-    "source": "adc07f3",
-    "passing_apis": [
-      26,
-      28,
-      29,
-      30,
-      31,
-      33,
-      34,
-      35
-    ],
-    "pending_apis": [
-      36
-    ],
-    "reason": "software IME not shown in API36 emulator; focused fixture correction awaiting manual verification"
-  }
+  "limits": [
+    "Physical 1 GB phone unverified",
+    "Original compatible signing key unavailable",
+    "Standalone ocean wallpaper unavailable",
+    "Sustained battery, thermal, OEM and large-catalog coverage not certified"
+  ]
 }

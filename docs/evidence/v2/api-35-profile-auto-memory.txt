@@ -1,47 +1,47 @@
 Applications Memory Usage (in Kilobytes):
-Uptime: 332332 Realtime: 332332
+Uptime: 354356 Realtime: 354356
 
-** MEMINFO in pid 7263 [com.eagleport.launcher] **
+** MEMINFO in pid 7481 [com.eagleport.launcher] **
                    Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
                  Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
                 ------   ------   ------   ------   ------   ------   ------   ------
-  Native Heap    16655    16616       12       40    17588    34972    22821     8144
-  Dalvik Heap     3157     2908      224       96     3992     5648     2824     2824
- Dalvik Other     8216     1476        4        0    15244
-        Stack      888      888        0        0      896
-       Ashmem       11        0        0        0      580
-    Other dev       65        4       56        0      372
-     .so mmap     3509      156      488        8    34504
-    .jar mmap     3955        0     1492        0    45648
-    .apk mmap       52        0        0        0     1336
-    .ttf mmap      490        0      416        0      796
-    .dex mmap       10        0        0        0      864
-    .oat mmap       25        0        0        0     1664
-    .art mmap    10234     8092     1712       84    24132
-   Other mmap     4462        4      804        0     9424
-      Unknown      715      708        0        0     1168
-        TOTAL    52672    30852     5208      228   158208    40620    25645    10968
+  Native Heap    15148    15104       32       39    16128    37276    20673    12461
+  Dalvik Heap     2426     2204      168       88     3324     5525     2763     2762
+ Dalvik Other     7996     1404        4        0    14868
+        Stack      860      860        0        0      868
+       Ashmem       10        0        0        0      580
+    Other dev       67        8       56        0      372
+     .so mmap     3838      156     2040        8    34372
+    .jar mmap     3561        0     1436        0    45560
+    .apk mmap      124        0       76        0     1324
+    .ttf mmap      590        0      480        0      840
+    .dex mmap        9        0        0        0      832
+    .oat mmap       24        0        0        0     1604
+    .art mmap    10243     8076     1808       77    24368
+   Other mmap     4409        4      900        0     9064
+      Unknown      752      732       16        0     1188
+        TOTAL    50269    28548     7016      212   155292    42801    23436    15223
 
  App Summary
                        Pss(KB)                        Rss(KB)
                         ------                         ------
-           Java Heap:    12712                          28124
-         Native Heap:    16616                          17588
-                Code:     2760                          98500
-               Stack:      888                            896
+           Java Heap:    12088                          27692
+         Native Heap:    15104                          16128
+                Code:     4332                          97860
+               Stack:      860                            868
             Graphics:        0                              0
-       Private Other:     3084
-              System:    16612
-             Unknown:                                   13100
+       Private Other:     3180
+              System:    14705
+             Unknown:                                   12744
 
-           TOTAL PSS:    52672            TOTAL RSS:   158208       TOTAL SWAP PSS:      228
+           TOTAL PSS:    50269            TOTAL RSS:   155292       TOTAL SWAP PSS:      212
 
  Objects
-               Views:       56         ViewRootImpl:        1
+               Views:       57         ViewRootImpl:        1
          AppContexts:        5           Activities:        1
               Assets:       21        AssetManagers:        0
-       Local Binders:       21        Proxy Binders:       58
-       Parcel memory:        7         Parcel count:       30
+       Local Binders:       21        Proxy Binders:       56
+       Parcel memory:        6         Parcel count:       27
     Death Recipients:        0             WebViews:        0
 
  SQL

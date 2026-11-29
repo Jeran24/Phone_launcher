@@ -1,263 +1,232 @@
-# EaglePort OS v2.0.1_Pro engineering record
+# EaglePort OS v2.0.1 Pro engineering and acceptance record
 
-This update follows the local 59-page Redesign.pdf. It preserves the existing
-native Java architecture, package `com.eagleport.launcher`, API26 minimum,
-preference file and private wallpaper path. Version code is 20101; target/compile
-SDK35 and Build Tools35 remain pinned. The user confirmed Phone_launcher as the
-correct source repository; the PDF's phone4launcher name was outdated.
+This update follows the local 59-page Redesign.pdf and the eight reference images.
+The existing native Java / Android Views application is retained. Package
+`com.eagleport.launcher`, `eagleport_settings`, shortcut keys and
+`wallpaper-v1.webp` stay stable. Version code is 20101. The user-selected package
+version name is `2.0.1`; Pro is the edition label. Minimum API is 26; compile and
+target API are 35. No WebView or additional runtime library is required.
 
-## Current acceptance status
+## Delivered behavior
 
-Native build,11 unit tests and Android lint (zero errors,27 warnings) passed.
-Full flows passed on APIs26/28/29/30/31/33/34/35 in the manual follow-up. API36
-software-keyboard verification remains pending. This is a development update,
-not full acceptance of every PDF requirement: the task matrix below records
-remaining partial, untested and platform-limited work. A true1GB physical-device
-test and a compatible production signing identity remain unavailable.
+- Home contains one measured grid of up to nine real apps and a separate four-app
+  dock. Optional clock, battery and weather widgets yield space on compact or
+  large-font screens. Labels and icons fit measured cells. Extra shortcuts from
+  older configurations are archived rather than discarded. Home has no header,
+  logo, search, paging or scrolling. Shortcut editing supports arrangement.
+- Library contains search and installed apps in a recycled grid. Package changes
+  refresh the adapter in place and retain the focused search field. Search clears
+  after ten seconds of inactivity and when leaving. Rounded-square icon
+  containers preserve app artwork. Honeycomb uses half-column staggering and
+  the sqrt(3)/2 row pitch.
+- Home gestures open Status to the left, Notifications to the right, Library
+  upwards, and Control Center downwards from the top. Right returns from Status,
+  Settings, Notifications and Library. Bottom zones provide Back/Home/launcher
+  history. Navigation guards preserve sliders, text input, long presses and
+  carousels. Bottom controls reserve Android's system and mandatory gesture insets,
+  including space beyond a visible navigation bar. Both real pages follow the finger during supported transitions;
+  cancellation and interrupted multitouch restore the source page. Complete pages
+  are assembled before attachment, stale window callbacks cannot alter a new page,
+  and animation callbacks remain tied to their source page.
+- Settings have categories, offline keyword search, retained Back context and
+  scroll position, and in-place edits. Home, Library, Control Center and Recent
+  Apps previews use the actual native page renderers; the navigation preview
+  uses the real navigation controls. Slider previews retain their touch stream.
+- Color selection includes saturation/value, hue, HEX, presets, recent colors,
+  live feedback, Apply/Cancel/Reset and scrolling on smaller displays.
+- The optional offline keyboard supports English, numbers/symbols, shift/caps,
+  space, Unicode-aware deletion, Enter and the Android input-method picker.
+  Height, key text size, vibration, optional sound, theme and accent are
+  adjustable. System navigation and IME caption areas are reserved below the keys;
+  Android retains control of fitting the window, and deferred layout updates
+  apply any remaining navigation padding after the layout pass.
+  Clock and battery broadcasts preserve active input focus. It uses no predictive
+  dictionary, network requests or input logs.
+- Status displays actual device RAM, launcher PSS, battery, charging, storage,
+  display and API information. Control Center uses supported Android settings
+  panels, media volume, launcher-window brightness and available media sessions.
+  Notification mirroring uses Android's approved local listener, grouping and
+  privacy settings. Media listeners stop on navigation/pause.
+- Four Recent Apps appearances reopen real launch history and allow individual
+  removal/clearing. Cards show app identity; ordinary launchers cannot capture
+  arbitrary task screenshots or kill other apps.
+- Six profiles preserve chosen settings while memory pressure, power saving and
+  supported thermal state can reduce the effective profile. Memory-pressure
+  reductions have a two-minute recovery delay. Bounded icon caches, sampled
+  wallpapers, event-driven refresh and cached drawing resources reduce work.
+- Rendering limits control glass quality, gradients, shadows, reflections, border
+  glow, supported blur, icon effects, global animations, separate app-opening and
+  gesture transition detail, wallpaper resolution, history
+  size and optional work. Flat rendering avoids layered shaders. Wallpaper
+  shaders, paths and photo bounds are prepared when dimensions change.
+- Optional weather uses user-entered coordinates and cached Open-Meteo readings;
+  no location permission is requested. Settings export/restore uses Android's
+  document picker, validates types and sizes, and migrates old profile/shortcut
+  settings. Photo files are not embedded in JSON backups.
 
-## Changes and root causes
+## Build and Android checks
 
-- Home previously paged and scrolled. A measured LauncherGrid now constrains
-  icon sizes to a single screen, with at most nine main-grid apps plus the dock.
-  Existing extra shortcuts are archived in `home_apps_archive`, not discarded.
-  Shortcut editing offers earlier/later/remove arrangement controls.
-- Repeated header buttons and Home branding/search are removed. Library has
-  only search, installed apps and navigation. Real installed artwork is kept in
-  proportion inside rounded-square glass containers.
-- Honeycomb uses half-column staggering and a sqrt(3)/2 row pitch. Layouts
-  reserve the extra half-column and adjust icon dimensions to keep touch regions
-  within the display. Library remains a recycled scrolling GridView.
-- Page-specific gestures replace the old global right-to-Control shortcut.
-  Home: right Notifications, left Phone Status, up Library, top-down Control.
-  Right returns from Status, Settings, Notifications and Library; Control ignores
-  horizontal navigation. Three bottom zones remain Back/Home/launcher recents.
-  Source content follows movement; release/cancel commits or restores navigation.
-- Categorized settings include offline keyword search, in-place controls and
-  preserved Back context. Fresh page navigation resets scroll; active changes do
-  not reset it. Library search clears after ten seconds and when leaving.
-- Live icon previews use LauncherGrid and real installed app icons while the
-  original slider retains its touch stream. Unrelated controls become transparent
-  without layout jumps; they return when dragging stops. Color picking supports
-  saturation/value, hue, HEX, presets, selected-color feedback, recent colors,
-  Apply, Reset and cancellation restoring the previous accent.
-- Six profiles: Automatic, Maximum Performance, Battery Saver, Balanced,
-  Maximum Visual Quality and Custom. Compatibility checks cover Android API,
-  low-RAM classification, memory, processor count, system power saving and
-  supported thermal state. Memory-pressure reductions persist for two minutes,
-  preserving the selected profile and unrelated settings.
-- Optional offline InputMethodService keyboard supports English, numbers,
-  symbols, shift/caps, space, deletion, Enter and the Android keyboard picker.
-  It makes no network calls and does not log or store typed input.
-- Status separates process PSS from device RAM, and shows actual display/API,
-  manufacturer/model, battery and data-volume storage information.
-- Four recents appearances and real launch-intent reopening replace the fixed
-  carousel. Invalid history entries are filtered. These remain honest launcher
-  history cards, not privileged system task screenshots or task killers.
-- Control layout/visibility, media panel/artwork, notification grouping/privacy,
-  cache/image bounds, blur/reflections/glow/icon effects and refresh controls are
-  configurable. Media callback registrations end on navigation/pause.
-- Glass shaders/paths are cached on bounds changes. Notification view references
-  are released before rebuilding. App catalog enumeration is cached until package
-  changes. Wallpaper decoding and I/O remain off the main thread.
-- User-selected weather coordinates are optional; requests go to Open-Meteo only
-  when its widget is enabled, with cached readings and bounded refresh intervals.
-  No device-location permission is requested. JSON settings export/restore uses
-  Android's document picker; photo files are deliberately not embedded.
-
-## Actual update distribution and signing investigation
-
-The official repository README links `Android-releases/EaglePortOs.apk` (93,102
-bytes at inspection). GitHub Releases/latest returns404. The earlier checker
-therefore queried the wrong distribution mechanism.
-
-The published APK has package `com.eagleport.launcher`, versionName1.1,
-versionCode11, minSdk26 and targetSdk35. Its certificate SHA256 is:
-`48c9ae99588a5f3951cf8132ddb20e4af8d88dbb3bbf13d3abb7cbeaef86030c`.
-An initial v2 CI build used certificate:
-`a36d3c1b136e2ac19b2d253b2eef4209624e10c3cc2d0c50a935f3254eeb50f3`.
-They are different Android Debug certificates. This explains why these artifacts
-cannot replace that published installation in place. Version/package changes
-alone cannot repair a certificate mismatch. The original compatible private key
-is required; it was not supplied. No key was generated for production or committed.
-
-The new checker discovers the actual official APK file, rate-limits automatic
-checks, uses HTTPS, limits download size, validates the repository blob digest,
-inspects package/version/minimum API/signers and grants the Android installer
-read-only access to one verified cache file. Android performs final APK signature
-verification and installation approval. A mismatch is reported rather than
-suggesting uninstall. Background checks use Android JobScheduler and may be delayed
-by Android. No production release has been published.
-
-## Verification and acceptance matrix
-
-Initial runtime evidence: Actions46245396220, sourcee4e2f64. Build, lint and unit
-checks passed. API35 passed real app launch, six profiles, search timeout, optional
-keyboard rendering, settings scroll, restart, same-build signed reinstall, default
-Home, four display configurations and fatal-log checks. Other APIs exposed a test
-assumption that Settings must remain visible after clearing a filter; the restored
-full list can place that app below the viewport. The corrected test checks the
-restored list and empty search field. A subsequent API29 run also showed that
-slow UI hierarchy capture could outlast the required search timer; the fixed-size
-emulator driver now taps the first filtered cell promptly and then verifies the
-actual resumed Android Settings activity. Keyboard keys are similarly located
-once and then tapped directly, rather than delaying between every character.
-
-Latest verification and measured profile comparisons are appended after CI.
-The current matrix provisions API26/28/29/30/31/33/34/35/36; API26 requests1024MiB
-emulator RAM and other jobs request2048MiB. Requested AVD RAM is not a claim of
-physical-phone equivalence; actual device dumps are retained. Each profile's
-frame counters are reset before equivalent scripted workloads on API26/API35.
-No guaranteed RAM, FPS or battery improvement is claimed.
-
-Browser preview: Browser plugin/skill absent, so Playwright Core and installed
-Chrome were used without adding dependencies to the app. Four viewport checks
-(320x568,480x960,720x1280,1365x1000) passed Home header removal, filtering, fresh
-entry clearing and zero page errors. Native-only IME, installer and device
-features are not simulated as working browser integrations.
-
-| PDF task | Status and scope |
-| --- | --- |
-| 001 references | All eight original images inspected. No separate wallpaper/color-picker/defect attachment found. |
-| 002 compatibility | Central capability layer implemented; per-API results below. Physical manufacturers untested. |
-| 003 Home | Single-screen nine-app cap, adaptive bounds and arrangement implemented; exhaustive nine-app/large-font combinations need broader coverage. |
-| 004 Library | Minimal UI, filtering, timer and exit reset implemented; initial API35 flow tested. |
-| 005 previews | Real icon/slider previews implemented and scroll restoration tested; full Recent/Navigation preview variants remain partial. |
-| 006 honeycomb | True stagger/pitch implemented; extended reorder/large-catalog stress remains untested. |
-| 007 Control | Real supported shortcuts/audio/window brightness/media; OEM/player coverage remains manual. |
-| 008 gestures | Page policy, following movement, cancellation and guards implemented. Destination is rendered on completion; live two-page compositing remains partial. |
-| 009 system navigation | Launcher-local controls and Android settings integration; unrestricted device-wide replacement unsupported for ordinary launchers. |
-| 010 recents | Four identity-card styles, reopen/remove/clear; privileged screenshots unavailable. |
-| 011 notifications | Existing real listener plus grouping/privacy; broad notification variants still require device checks. |
-| 012 settings | Categories and offline keyword search implemented; keyword-to-control navigation is substring based. |
-| 013 color | Interactive HSV/HEX/presets/recent colors implemented; native tap/drag coverage pending. |
-| 014 keyboard | Optional IME implemented; initial rendering tested, key interaction coverage expanded in final test. No predictive dictionary. |
-| 015 status | Real device/battery/process/display values; unavailable readings are not invented. |
-| 016 profiles | Six persisted modes and temporary pressure reductions implemented; hardware response requires physical profiling. |
-| 017 advanced controls | Rendering/cache/image/animation/refresh controls implemented. Individual shadow/gradient tiers and all live comparisons remain partial. |
-| 018 optimization | Bounded caches, sampled images, event-driven work and cached drawing resources; long-duration battery/leak profiling remains manual. |
-| 019 wallpaper | Safe custom photo engine preserved. Exact default ocean asset blocked: folder contains complete phone mockups, no standalone wallpaper. |
-| 020 headers | Unwanted global header buttons removed. |
-| 021 onboarding | Preserved first-launch state; tutorial updated for new navigation. |
-| 022 state | Fresh entry versus Back/active edits separated; additive schema3 migration. |
-| 023 updates | Actual repository discovery and package/signing gates implemented. Production in-place upgrade blocked by missing compatible signing key. |
-| 024 default Home | Existing Android Home integration preserved; initial API35 flow tested. |
-| 025 matrix | Android8–16 representative CI matrix configured; actual results below. OEM/physical coverage not claimed. |
-| 026 profiling | Reset-counter comparisons configured; long battery/thermal and large-catalog stress remain unmeasured. |
-| 027 acceptance | Automated covered flows plus explicit gaps in this matrix; not all acceptance scenarios fully verified. |
-| 028 workflow | Existing source extended, meaningful reviewable commits; no rewrite. |
-| 029 rules | No root, private keys, fake hardware/task previews, forced keyboard or install bypass. |
-| 030 delivery | Source, debug APK, CI/evidence and this report; production release withheld. |
-
-The specification is broader than a cosmetic patch. Partial/untested rows above
-are not represented as fully completed. Production certification requires the
-missing original assets/signing identity and further physical-device coverage.
-
-## Verified build and run46251807190 results
-
-Runtime source `1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a`,
-[Actions run46251807190](https://github.com/Jeran24/Phone_launcher/actions/runs/46251807190).
-Build passed, all11 JVM tests passed, Android lint has zero errors and27 warnings.
-The nine-version matrix completed as follows:
+[Android build and checks](https://github.com/Jeran24/Phone_launcher/actions/runs/46293351194), source `feba7ed76a9d2d3c84c99ee093bc8aafe4136aee`.
+APK assembly and all 12 JVM tests passed. Android lint reports zero errors
+and 28 advisories. The advisory record includes drawing allocations,
+accessibility, text/localization, resource and platform configuration findings.
+All nine emulator jobs passed in this run.
 
 | Android / API | Requested AVD RAM MiB | Result |
 | --- | ---: | --- |
-| 8 /26 | 1024 | Pass; emulator raised RAM to1536MiB, not a true1GiB test |
-| 9 /28 | 2048 | Pass |
-| 10 /29 | 2048 | Pass |
-| 11 /30 | 2048 | Pass |
-| 12 /31 | 2048 | Pass |
-| 13 /33 | 2048 | Pass |
-| 14 /34 | 2048 | Test stopped at Library/keyboard page sequencing |
-| 15 /35 | 2048 | Pass |
-| 16 /36 | 2048 | Test stopped at Library/keyboard page sequencing |
+| 8 / 26 | 1024 | Pass, 19 UI assertions |
+| 9 / 28 | 2048 | Pass, 18 UI assertions |
+| 10 / 29 | 2048 | Pass, 18 UI assertions |
+| 11 / 30 | 2048 | Pass, 18 UI assertions |
+| 12 / 31 | 2048 | Pass, 18 UI assertions |
+| 13 / 33 | 2048 | Pass, 18 UI assertions |
+| 14 / 34 | 2048 | Pass, 18 UI assertions |
+| 15 / 35 | 2048 | Pass, 27 UI assertions |
+| 16 / 36 | 2048 | Pass, 18 UI assertions |
 
-API26 and35 each recorded17 passing assertions, including profile workload
-measurement, actual keyboard typing, app launches, recents, timeout search
-clearing, settings scroll, signed same-build reinstall and default Home.
-The corrected test at `6f02819` keeps Library active during IME setup and refuses
-to tap keyboard coordinates unless the IME has resized the app. It changes only
-the smoke driver; application source remains identical to the verified build.
+Covered flows include real app launch/history, page and bottom navigation, six
+persisted profiles, Library search timeout, native keyboard typing, measured bottom-row bounds, input focus
+during a battery update, settings slider position, restart, same-build signed
+reinstall, default Home selection, four display configurations and fatal launcher
+error checks. API 26 and 35 also record equal profile workloads. API 35 additionally
+checks all four native page previews, color drag/cancel/preset/apply/recent/reset,
+rendering selectors and nine Home apps at 100%, 160% and 200% font scale on a
+320x568 display. No Home scrolling or dock overlap was observed in these checks.
 
-The user changed CI to manual-only in `c52759d`; this is preserved. Manual
-dispatch with the connected token returned HTTP403, "Resource not accessible by
-personal access token". The user is starting the final verification manually.
-No automatic push/PR triggers were restored.
+The driver dismisses Android 16's full-screen tutorial through its actual SystemUI
+button and bounds ADB waits. The native keyboard reserves system navigation and
+IME caption space; its keys remain above the system controls.
 
-APK: `EaglePort-v2.0.1_Pro-debug.apk`,126,914 bytes, version2.0.1_Pro, code20101,
-package `com.eagleport.launcher`, minSdk26, targetSdk35. SHA256:
-`170d9f36ab416018816deec356effa9480ad7806bec5678e30cbaf815b058a14`.
-This is debug-signed development output; it is not a production release.
+CI runs automatically for code pushes and pull requests. Documentation-only
+changes skip it. Manual dispatch can select all nine API levels or one. Different revisions run independently; repeat runs for the same branch and
+revision queue without cancelling active verification. The test driver refuses to change a physical phone.
 
-[Actual native screenshots](screenshots/v2/README.md) and
-[raw measurements/assertions](evidence/v2/summary.json) are included. The user
-confirmed the separate ocean background is not in Image-to-consider; the existing
-lightweight background and custom wallpaper picker are retained.
+The smoke driver uses actual app-cell bounds, selects EaglePort as the emulator's
+Home app, and checks Android Home intents. Fatal launcher errors fail the test;
+separate operating-system failures are retained in logs. Earlier runs exposed
+SystemUI crashes, virtual-device disconnections and coordinate assumptions.
+CI now lets Android select a compatible software graphics backend and disables
+Vulkan for its GLES tests, following [Android's emulator guidance](https://developer.android.com/studio/run/emulator-acceleration).
 
-## Reset-counter profile workloads
+Browser preview checks used Playwright Core and installed Chrome because the
+Browser plugin/skill was unavailable. At 320x568, 480x960, 720x1280 and 1365x1000,
+nine sample apps, 20px labels and 140% scale fit without dock overlap. Honeycomb
+pitch, filtering and fresh-entry clearing passed with zero page errors. These
+checks do not simulate native IME, installer, notification or hardware features.
 
-The same scripted navigation workload is used for each selected profile on API26
-and35. These are emulator snapshots, not peak memory or physical-device FPS.
-A low frame count is expected when optional animation is disabled. Janky-frame
-percentages have different denominators; they cannot be read as directly
-comparable phone frame rates. System memory/thermal safety reductions can limit
-effective quality while preserving the chosen profile.
+## Measured memory and rendering
 
-| API | Selected profile | Process PSS MiB | Frames | Janky frames | Cold am-start TotalTime ms |
+| API | Selected profile | PSS MiB | Frames | Janky frames | Reported am-start TotalTime ms |
 | --- | --- | ---: | ---: | --- | ---: |
-| 26 | performance | 22.8 | 23 | 19 (82.61%) | 69770 |
-| 26 | battery | 22.9 | 21 | 17 (80.95%) | 1071 |
-| 26 | balanced | 27.9 | 243 | 243 (100.00%) | 1258 |
-| 26 | quality | 39.0 | 247 | 246 (99.60%) | 1323 |
-| 26 | custom | 28.8 | 248 | 248 (100.00%) | 1279 |
-| 26 | auto | 23.4 | 21 | 16 (76.19%) | 1003 |
-| 35 | performance | 51.5 | 33 | 20 (60.61%) | 1757 |
-| 35 | battery | 51.0 | 33 | 18 (54.55%) | 1611 |
-| 35 | balanced | 54.4 | 281 | 148 (52.67%) | 1736 |
-| 35 | quality | 53.4 | 133 | 133 (100.00%) | 1944 |
-| 35 | custom | 54.2 | 279 | 146 (52.33%) | 1806 |
-| 35 | auto | 51.4 | 32 | 19 (59.38%) | 1923 |
+| 26 | performance | 23.7 | 21 | 10 (47.62%) | 606 |
+| 26 | battery | 24.3 | 21 | 11 (52.38%) | 585 |
+| 26 | balanced | 30.7 | 151 | 141 (93.38%) | 963 |
+| 26 | quality | 30.9 | 147 | 136 (92.52%) | 794 |
+| 26 | custom | 31.0 | 154 | 146 (94.81%) | 731 |
+| 26 | auto | 24.0 | 21 | 11 (52.38%) | 987 |
+| 35 | performance | 49.2 | 32 | 29 (90.62%) | 0 |
+| 35 | battery | 49.3 | 31 | 31 (100.00%) | 0 |
+| 35 | balanced | 53.8 | 123 | 121 (98.37%) | 0 |
+| 35 | quality | 55.5 | 115 | 111 (96.52%) | 0 |
+| 35 | custom | 55.6 | 110 | 107 (97.27%) | 0 |
+| 35 | auto | 49.1 | 32 | 32 (100.00%) | 0 |
 
-The first API26 cold start took69,770ms; this outlier is retained rather than
-removed to improve results. Later API26 starts took1003–1323ms. Automatic update
-and weather requests now run separately from app discovery, but stock emulator
-boot services and system contention still affect timing. A repeated foreground
-am-start that reports0ms is a no-op, not a valid warm-start benchmark.
+Frame, memory, startup and CPU records accompany the summary JSON. Text dumps
+have trailing whitespace removed; original artifacts remain in the linked run. CPU dumps
+use Android's own averaging window and are not normalized CPU benchmarks.
+Substantial frame deadline misses remain in the software-rendered emulator;
+these numbers do not certify physical-phone smoothness.
 
-Maximum Performance used22.8MiB versus39.0MiB for Maximum Visual Quality in
-the API26 workload, and rendered23 versus247 frames. API35 used51.5 versus53.4MiB
-and rendered33 versus133 frames. This supports reduced optional rendering work,
-not universal performance or battery guarantees. Substantial frame deadline
-misses remain. Physical1GB phones, sustained battery/thermal behavior, peak RAM,
-large-font/nine-app combinations and large catalogs still need controlled tests.
+These are snapshots of equivalent scripted emulator navigation workloads, with
+frame counters reset per profile. They are not peak memory, phone FPS or battery
+benchmarks. Disabled animation changes frame-count denominators. A foreground
+`am start` returning zero milliseconds is a no-op. Android can restart its default
+Home app immediately after force-stop; such zero values measure neither cold nor
+warm startup. Commands labeled COLD/WARM in the raw records are attempted
+workloads, not proof of process lifecycle state.
+No outliers are discarded to improve the result. Physical battery, thermal,
+large-catalog and long-duration leak testing remain unmeasured.
 
-## Review and workspace
+## Update distribution and signing
 
-Source branch: `codex/v2.0.1-pro-redesign`. Meaningful commits separate layout,
-gestures/settings, keyboard/color/previews, update validation, rendering work,
-test fixes, CI controls and measured evidence. The latest `main` ancestry was
-merged without overwriting its manual-only workflow setting.
+The official distribution is the repository file
+[`Android-releases/EaglePortOs.apk`](https://github.com/Jeran24/Releases/tree/main/Android-releases),
+not GitHub Releases/latest, which returned 404. The inspected published APK is
+93,102 bytes, version 1.1/code 11, package `com.eagleport.launcher`, minimum API 26,
+target API 35. Its signing-certificate SHA-256 is
+`48c9ae99588a5f3951cf8132ddb20e4af8d88dbb3bbf13d3abb7cbeaef86030c`.
+
+The checker discovers that file, rate-limits automatic requests, requires HTTPS,
+limits download size, validates the Git blob digest, inspects package/minimum
+API/version/signers, and gives Android's installer read-only access to one
+verified file. Android verifies the APK signature and asks for installation
+approval. JobScheduler checks respect connectivity and battery constraints.
+
+CI debug keys differ from the published certificate and can change between runs.
+The compatible original private signing key was not supplied. Production
+in-place upgrade therefore remains blocked; changing the version cannot repair a
+signer mismatch. No key, password or production release was published. Same-build
+signed reinstalls test preference retention, not migration from an incompatible
+published APK. Configure the ignored `signing.properties` locally when the owner
+has the compatible key.
+
+## PDF requirement coverage
+
+Implemented means source behavior exists; it does not imply every device and
+manual scenario has been certified. Native runtime coverage is identified above.
+
+| PDF task | Implementation and remaining coverage |
+| --- | --- |
+| 001 references | All eight images inspected. No standalone ocean wallpaper or separate defect/color-picker attachment supplied. |
+| 002 compatibility | Central API/RAM/CPU/power/thermal capability checks; representative API matrix. Physical manufacturers remain untested. |
+| 003 Home | Nine-app measured layout, dock and widget prioritization; compact/large-font checks included. |
+| 004 Library | Minimal recycled grid, filtering, inactivity and exit reset. |
+| 005 previews | Real native Home/Library/Control/Recents and navigation previews; in-place slider context. |
+| 006 honeycomb | Half-column staggering and geometric row pitch; very large catalogs require stress testing. |
+| 007 Control | Supported shortcuts, audio, window brightness and media. OEM/player variants require manual checks. |
+| 008 gestures | Page policy, two-page compositing, cancellation and input guards. Device gesture conflicts need physical coverage. |
+| 009 navigation | Launcher-local controls and Android settings integration. Device-wide privileged replacement is unavailable. |
+| 010 recents | Four identity-card styles and actual launch history, reopen/remove/clear. Privileged screenshots unavailable. |
+| 011 notifications | Real local listener plus grouping/privacy; broader message variants require device checks. |
+| 012 settings | Categories, offline keyword search and targeted controls; no online search dependency. |
+| 013 color | HSV/HEX/presets/recent colors, apply/cancel/reset and scrollable dialog. |
+| 014 keyboard | Optional native IME with adjustable appearance/feedback; no predictive dictionary. |
+| 015 status | Actual device/battery/process/display values; unavailable readings stay unavailable. |
+| 016 profiles | Six profiles, bounded resources and temporary safety reductions; physical response needs profiling. |
+| 017 advanced controls | Glass/gradient/shadow/blur/effects/cache/image/global animation, gesture detail, app opening, recents, refresh and history controls. Additional visual-tier combinations need manual coverage. |
+| 018 optimization | Bounded caches, sampled images, cached shaders/paths and listener cleanup; sustained profiling remains manual. |
+| 019 wallpaper | Custom photo engine retained. Exact ocean default is blocked by the missing standalone asset. |
+| 020 headers | Unwanted Home and Library headers removed. |
+| 021 onboarding | First-launch persistence and navigation tutorial retained and updated. |
+| 022 state | Fresh entry, Back and active edits separated; additive settings migration. |
+| 023 updates | Actual repository distribution and identity gates; compatible production upgrade blocked by missing signing key. |
+| 024 default Home | Android Home selection and Home intents exercised in emulator. |
+| 025 matrix | Representative Android 8–16 CI; no physical/OEM certification claim. |
+| 026 profiling | Equal reset-counter workloads; sustained battery/thermal and catalog stress remain unmeasured. |
+| 027 acceptance | Automated flows and gaps stated here; full PDF acceptance remains broader than automated coverage. |
+| 028 workflow | Existing architecture extended; new commits use plain English sentences. Earlier history is preserved. |
+| 029 rules | No root, fake hardware, fake task screenshots, forced keyboard or installer bypass. |
+| 030 delivery | Pushed source, development APK, actual screenshots and verification records. No production publication. |
+
+## Delivery and workspace
+
+Development APK: `EaglePort-v2.0.1_Pro-debug.apk`, 137,174
+bytes, package version 2.0.1, code 20101, minimum API 26, target API 35.
+SHA-256: `3cb5858a61fcacbf232325342f3fd5c8e09b13b4a9ddbf5dd688d886db2cf8b3`.
+It is also available as the `EaglePort-v2.0.1-Pro-debug` artifact in the linked run.
+This is a debug-signed development build.
+
+Source branch: [`codex/v2.0.1-pro-redesign`](https://github.com/Jeran24/Phone_launcher/tree/codex/v2.0.1-pro-redesign).
 [Review the comparison](https://github.com/Jeran24/Phone_launcher/compare/main...codex/v2.0.1-pro-redesign?expand=1).
-No production release or new PR has been published. The shared main checkout
-was left intact; the implementation/evidence worktree is `phone_launcher_v2_review`.
+[Actual screenshots](screenshots/v2/README.md) and
+[raw measurements/assertions](evidence/v2/summary.json) accompany this record.
+The shared main checkout was preserved; the review worktree is
+`phone_launcher_v2_review`. The latest main ancestry was merged without a force
+push. User-provided PDFs/reference images and private configuration remain local.
 
-Manual CI now offers all API levels or a single API, and queues new manual runs
-instead of cancelling an active verification. The API36 fixture explicitly asks
-Android to show software input alongside emulator hardware input, waits for the
-input view, and captures InputMethodManager state. Normal application behavior
-still respects the user's Android keyboard selection/preferences.
-
-## Manual verification follow-up
-
-[Manual run46253143701](https://github.com/Jeran24/Phone_launcher/actions/runs/46253143701),
-source `adc07f3`, passed build/unit/lint and the complete API26/28/29/30/31/33/34/35
-flows. Application source is unchanged from `1d6b1bf`; subsequent commits change
-tests, CI and documentation only. API36 reached the keyboard setup but software
-input was not visible despite a focused field. The fixture now requests software
-input alongside emulator hardware input and waits for the input view. The focused
-API36 verification is pending the user-started manual run. This is not recorded
-as a passed Android16 result.
-
-The provided debug APK remains the exact checked build from run46251807190; its
-checksum above is verified. [Signing/package inspection records](evidence/v2/distribution)
-are retained. No private keystore is included. The latest manual run provides
-additional compatibility coverage for identical application code.
+The user confirmed that Image-to-consider does not contain the standalone ocean
+wallpaper. The lightweight vector background and custom picker remain. A true
+1 GB phone test is still required: the API 26 emulator requests 1024 MiB but raises
+its allocation to 1536 MiB. A passing emulator run cannot certify a physical
+1 GB device. The missing signing identity and asset remain material delivery
+limits, separately from completed source work.

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.eagleport.launcher.NavigationTest" tests="12" skipped="0" failures="0" errors="0" timestamp="2026-11-29T18:07:31" hostname="runnervm3lb7s" time="0.01">
+  <properties/>
+  <testcase name="repeatedPageDoesNotDuplicateHistory" classname="com.eagleport.launcher.NavigationTest" time="0.002"/>
+  <testcase name="nestedSettingsBackRestoresOrigin" classname="com.eagleport.launcher.NavigationTest" time="0.001"/>
+  <testcase name="finalMainGestures" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="releaseVersionComparison" classname="com.eagleport.launcher.NavigationTest" time="0.001"/>
+  <testcase name="pageSpecificNavigation" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="settingsTopEdgeKeepsScrolling" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="bottomSidewaysDoesNotBecomePageGesture" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="bottomZonesWinOverInputs" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="scrollableHomeRetainsVerticalScrollingAndBottomPriority" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="homeClearsHistory" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <testcase name="longPressAndSlidersDoNotNavigate" classname="com.eagleport.launcher.NavigationTest" time="0.001"/>
+  <testcase name="rotationRetainsHistory" classname="com.eagleport.launcher.NavigationTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

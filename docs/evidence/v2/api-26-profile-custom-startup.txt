@@ -2,9 +2,9 @@ COLD
 Starting: Intent { cmp=com.eagleport.launcher/.MainActivity }
 Status: ok
 Activity: com.eagleport.launcher/.MainActivity
-ThisTime: 1279
-TotalTime: 1279
-WaitTime: 1320
+ThisTime: 731
+TotalTime: 731
+WaitTime: 779
 Complete
 
 WARM
@@ -14,5 +14,5 @@ Status: ok
 Activity: com.eagleport.launcher/.MainActivity
 ThisTime: 0
 TotalTime: 0
-WaitTime: 2
+WaitTime: 6
 Complete

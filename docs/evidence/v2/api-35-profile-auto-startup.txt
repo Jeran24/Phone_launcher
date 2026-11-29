@@ -1,10 +1,11 @@
 COLD
 Starting: Intent { cmp=com.eagleport.launcher/.MainActivity }
+Warning: Activity not started, intent has been delivered to currently running top-most instance.
 Status: ok
-LaunchState: COLD
+LaunchState: UNKNOWN (0)
 Activity: com.eagleport.launcher/.MainActivity
-TotalTime: 1923
-WaitTime: 1924
+TotalTime: 0
+WaitTime: 19
 Complete
 
 WARM

@@ -41,6 +41,10 @@
     "result": "pass"
   },
   {
+    "assertion": "glass, gradient and shadow limits persist through native selectors",
+    "result": "pass"
+  },
+  {
     "assertion": "slider edit preserves settings position",
     "result": "pass"
   },
@@ -49,7 +53,43 @@
     "result": "pass"
   },
   {
+    "assertion": "keyboard bottom row stays above system navigation controls",
+    "result": "pass"
+  },
+  {
+    "assertion": "battery updates preserve active keyboard input",
+    "result": "pass"
+  },
+  {
     "assertion": "optional keyboard enables and renders",
+    "result": "pass"
+  },
+  {
+    "assertion": "Home layout",
+    "result": "pass"
+  },
+  {
+    "assertion": "Library layout",
+    "result": "pass"
+  },
+  {
+    "assertion": "Control Center layout",
+    "result": "pass"
+  },
+  {
+    "assertion": "Recent Apps layout",
+    "result": "pass"
+  },
+  {
+    "assertion": "native page previews open and restore settings context",
+    "result": "pass"
+  },
+  {
+    "assertion": "native color drag, cancel, preset apply, recent color and reset",
+    "result": "pass"
+  },
+  {
+    "assertion": "nine Home apps fit compact display at three font scales without scrolling or dock overlap",
     "result": "pass"
   },
   {
@@ -65,7 +105,7 @@
     "result": "pass"
   },
   {
-    "assertion": "no fatal Android runtime exceptions",
+    "assertion": "no fatal launcher Java runtime exceptions",
     "result": "pass"
   }
 ]

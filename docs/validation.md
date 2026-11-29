@@ -1,4 +1,7 @@
-# Verification and visual comparison
+# Historical v1.1 verification and visual comparison
+
+The current v2.0.1 Pro results are in [the redesign acceptance record](redesign-v2.0.1.md).
+This document preserves the earlier v1.1 evidence.
 
 Verification is recorded against the feature branch. Compilation, automated
 device flows, visual comparison and performance measurements are separate checks.
