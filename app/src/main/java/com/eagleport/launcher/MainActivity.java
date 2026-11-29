@@ -625,7 +625,7 @@ public final class MainActivity extends Activity {
         body.animate()
             .alpha(1)
             .translationY(0)
-            .setDuration(prefs.num("transition_speed", 220))
+            .setDuration(prefs.str("animation_quality","standard").equals("reduced")?Math.min(120,prefs.num("transition_speed",220)):prefs.str("animation_quality","standard").equals("enhanced")?Math.min(450,prefs.num("transition_speed",220)+100):prefs.num("transition_speed",220))
             .start();
       }
       ui.removeCallbacks(stable);

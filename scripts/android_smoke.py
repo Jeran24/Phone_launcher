@@ -213,11 +213,11 @@ def main():
             (OUT/f'profile-{value}-memory.txt').write_text(shell('dumpsys','meminfo',PACKAGE))
             (OUT/f'profile-{value}-cpu.txt').write_text(shell('dumpsys','cpuinfo'))
             screen(f'profile-{value}-home')
-            swipe(420,410,70,410);tap('Launcher Settings',True,True);tap('Performance and Optimization');time.sleep(.3)
+            swipe(420,410,70,410);tap('Launcher Settings',True,True);tap('Performance and Optimization',False,True);time.sleep(.3)
         results.append({'assertion':'six reset-counter profile workloads measured','result':'pass'})
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     # Fresh settings entry clears search because the index has been recreated.
-    tap('App Library');time.sleep(.3)
+    tap('App Library',False,'up');time.sleep(.3)
     for attempt in range(12):
         root=nodes();sliders=[n for n in root.iter('node') if n.get('class')=='android.widget.SeekBar' and n.get('content-desc')=='Home icon size (dp)']
         if sliders:
