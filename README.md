@@ -1,13 +1,13 @@
-# EaglePort OS v1.1 — Ocean Glass
+# EaglePort OS v2.0.1_Pro — Ocean Glass
 
 Native Java / Android Views launcher for Android 8.0 and newer (API 26–35).
-Application ID: `com.eagleport.launcher`. No WebView or custom keyboard.
+Application ID: `com.eagleport.launcher`. No WebView; includes an optional offline Android input method.
 
 ## Build and download
 
 GitHub Actions builds development branches and pull requests with **Java 17,
 Gradle 8.9, Android SDK 35, Build Tools 35.0.0**. Download the
-`EaglePort-v1.1-debug` artifact from a successful [Actions run](https://github.com/Jeran24/phone_launcher/actions).
+`EaglePort-v2.0.1-Pro-debug` artifact from a successful [Actions run](https://github.com/Jeran24/phone_launcher/actions).
 The artifact contains `app-debug.apk`. The emulator job uploads actual Android
 screenshots, UI assertions, logcat, memory and frame statistics separately.
 
@@ -16,7 +16,7 @@ For a local build, install JDK 17 and Android SDK 35, set `ANDROID_HOME`, and ru
 ```sh
 git clone https://github.com/Jeran24/phone_launcher.git
 cd phone_launcher
-git checkout codex/eagleport-v1.1-final-ui
+git checkout codex/v2.0.1-pro-redesign
 ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
 ```
 
@@ -43,8 +43,8 @@ to work around a signature mismatch if you need to retain its settings.
 
 | Gesture inside EaglePort | Action |
 | --- | --- |
-| Swipe left | Phone Status |
-| Swipe right from any launcher page | Control Center |
+| Swipe left on Home | Phone Status |
+| Swipe right on Home | Notifications |
 | Swipe up in the main area on Home | App Library |
 | Swipe up from the bottom-left zone | Previous launcher page |
 | Swipe up from the bottom-center zone | Home |
@@ -58,12 +58,30 @@ retain their normal interactions. Accessible bottom-zone taps are also supported
 Back keeps real page history: Phone Status → Launcher Settings → Welcome Guide →
 Back returns through the same pages.
 
+## Redesign specification and current acceptance
+
+See [v2.0.1 engineering and acceptance report](docs/redesign-v2.0.1.md) for the
+30-task requirement matrix, verified versus untested behavior, original-asset
+limitations, and the published APK signing mismatch. This report supersedes the
+older v1.1 verification record. Source remains native Java; no architecture rewrite.
+
+Home has one measured grid with at most nine apps and a separate dock. Home has
+no branding/search/header buttons or scrolling. Swipe down from the top for
+Control Center. Swipe right on Status, Settings or Notifications to return Back.
+The optional EaglePort keyboard is enabled and selected through Android; users
+can keep any existing input method. Its code logs/stores/transmits no typed input.
+
+Profiles are Automatic Optimization, Maximum Performance, Battery Saver, Balanced,
+Maximum Visual Quality and Custom. Safety reductions preserve chosen preferences.
+Weather is optional and sends only user-selected coordinates to Open-Meteo.
+Updates inspect the actual official repository APK rather than GitHub Releases.
+
 ## Features
 
 - Real installed apps, asynchronous cached icons, searchable scrolling library,
   grid or staggered honeycomb arrangement, adaptive columns and adjustable sizes.
 - Long press an app to add/remove Home or Dock shortcuts or open Android app info.
-  Home supports 36 shortcuts across pages; the dock supports four.
+  Home supports nine shortcuts on one screen; the dock supports four.
 - Logo visibility, five color themes, custom accent, light appearance, glass
   opacity/rim intensity, photo wallpaper, opacity, fit/crop and tint.
 - Settings switches, sliders and colors update in place; preferences and scroll
@@ -78,7 +96,7 @@ Back returns through the same pages.
   is never stored or uploaded by EaglePort.
 - Recent Apps is launch history with app identity cards and individual removal.
   Clearing it does not close applications or manage Android system tasks.
-- Lite, Balanced, Rich and Custom performance profiles. Hardware/memory signals,
+- Six adaptive performance profiles. Hardware/memory signals,
   bounded icon caches, sampled wallpapers, reduced-motion support and optional
   wallpaper blur on Android 12+. Custom feature switches apply in Custom Mode;
   animation, widget and background preferences also reduce preset effects.
@@ -97,7 +115,7 @@ hardware statistics or live task screenshots are supplied.
 See [work.txt](work.txt) for milestone evidence, limitations and remaining risks,
 [validation](docs/validation.md) for test results and reference comparison, and
 the [native screenshot gallery](docs/screenshots/README.md).
-The verified APK and both emulator jobs passed in [Actions run 46179584996](https://github.com/Jeran24/Phone_launcher/actions/runs/46179584996)
+The earlier v1.1 APK and both emulator jobs passed in [Actions run 46179584996](https://github.com/Jeran24/Phone_launcher/actions/runs/46179584996)
 (source `b48fcb3`): 10 unit tests, 30 API26 assertions and 37 API35 assertions.
 Lint has zero errors and 15 advisories; physical-device performance remains to be profiled.
 Run device smoke checks only on a disposable emulator: `python3 scripts/android_smoke.py`.
@@ -107,7 +125,7 @@ The script deliberately refuses to clear data on a physical phone.
 
 Keep `com.eagleport.launcher`, the release signing certificate,
 `eagleport_settings`, existing shortcut keys, and `wallpaper-v1.webp` stable.
-Version code is 11; future updates must use a higher version code. Do not clear
+Version code is 20101; future updates must use a higher version code. Do not clear
 storage or uninstall when upgrading. Preference schema changes are additive.
 
 For a release, configure a local ignored `signing.properties` file with

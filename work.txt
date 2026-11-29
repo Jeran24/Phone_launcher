@@ -357,3 +357,33 @@ PR permission errors and prepared comparison are recorded above and in
 The final evidence commit changes only documentation/screenshots; executable
 source remains the exact code verified in the linked successful Actions run.
 User's pre-existing .gitignore edits remain uncommitted.
+
+
+v2.0.1_Pro redesign update — 2026-11-29
+Authoritative new input: Redesign.pdf (59 pages); user confirmed Phone_launcher
+as the repository and requested meaningful commits. Fetched and merged current
+origin/main before creating codex/v2.0.1-pro-redesign. Existing .gitignore edits
+and the untracked PDF are preserved.
+
+Commits separate adaptive Home/gestures/settings, optional keyboard/color/live
+previews, official repository update security, cross-version tests, backup/weather/
+rendering resources, honeycomb/media/privacy, real key interaction tests and
+restored-preference validation. See git log for individual commit identities.
+
+Full v2 engineering report, root causes, signing fingerprints, original assets
+gap, tests and the 30-task completion matrix: docs/redesign-v2.0.1.md.
+The exact published APK has versionCode11/name1.1; its debug certificate differs
+from current CI debug signing. Production in-place upgrade remains blocked by
+the unavailable compatible private key. No workaround uninstall or signing-key
+publication is offered. No production release is published.
+
+Files changed include MainActivity, Prefs, PerformanceProfile, GestureRouter,
+LauncherGrid, Compatibility, EagleKeyboard, ColorSquare, UpdateRepository,
+UpdateJob, UpdateProvider, AppCatalog, Glass, AndroidManifest, input-method XML,
+strings, version metadata, native tests/smoke driver, workflow, index.html, README
+and the new acceptance report. Stable package/preferences/wallpaper paths remain.
+
+Initial v2 runtime evidence exists in output/redesign/initial35 and linked Actions
+46245396220. The current verification source/run and performance measurements
+will be appended after CI finishes; initial passing checks do not certify every
+new optional feature or physical-device performance.
