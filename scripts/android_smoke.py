@@ -234,7 +234,13 @@ def main():
         x=4*density+(col+.5)*(width-8*density)/len(rows[row]);y=ime_top+6*density+(row+.5)*240*density/4
         shell('input','tap',round(x),round(y));time.sleep(.1)
     time.sleep(.3)
-    assert any(n.get('class')=='android.widget.EditText' and 'camera' in n.get('text','').lower() for n in nodes().iter('node'))
+    # Change the emulator's battery service to exercise a real system broadcast;
+    # restore its normal value before further screenshots and measurements.
+    try:
+        shell('dumpsys','battery','set','level','77');time.sleep(.4)
+        assert any(n.get('class')=='android.widget.EditText' and n.get('focused')=='true' and 'camera' in n.get('text','').lower() for n in nodes().iter('node')), 'Keyboard text or focus was lost during a battery update'
+    finally:shell('dumpsys','battery','reset')
+    results.append({'assertion':'battery updates preserve active keyboard input','result':'pass'})
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
     results.append({'assertion':'optional keyboard enables and renders','result':'pass'})
     if int(shell('getprop','ro.build.version.sdk'))==35:
