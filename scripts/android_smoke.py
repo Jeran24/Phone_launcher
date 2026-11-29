@@ -57,6 +57,21 @@ def expect(text,partial=False):
     assert found,'Missing visible text '+text
     results.append({'assertion':text,'result':'pass'})
 def swipe(x1,y1,x2,y2):shell('input','swipe',x1,y1,x2,y2,260);time.sleep(.5)
+def tap_library_entry(label=None,long_press=False):
+    for attempt in range(4):
+        root=nodes()
+        grid=next((n for n in root.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView'),None)
+        if grid is not None:
+            for cell in grid:
+                if label is not None and cell.get('content-desc')!=label:continue
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',cell.get('bounds')))
+                if x2>x1 and y2>y1:
+                    x,y=(x1+x2)//2,(y1+y2)//2
+                    if long_press:shell('input','swipe',x,y,x,y,750)
+                    else:shell('input','tap',x,y)
+                    time.sleep(.8);return
+        time.sleep(.5)
+    raise AssertionError('No visible installed-app cell: '+str(label))
 def start():
     for attempt in range(4):
         shell('am','start','-W','-n',PACKAGE+'/.MainActivity');time.sleep(2)
@@ -117,10 +132,7 @@ def main():
     # Populate nine Home shortcuts from the real catalog using the application's
     # persistent component IDs captured in the library, not fictional app records.
     swipe(240,520,240,300);time.sleep(.5)
-    tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
-    # The fixture is fixed at 480x960/200dpi. Tap the first filtered cell
-    # immediately; slow UIAutomator dumps can exceed the product's 10s timer.
-    shell('input','tap',75,170);time.sleep(.7)
+    tap_library_entry()
     launched=json.loads(saved_preference('history') or '[]')
     assert launched,'No installed-app launch was recorded'
     launched_package=launched[0].split('/')[0]
@@ -249,7 +261,7 @@ def main():
             if len(json.loads(saved_preference('home_apps')))==9:break
             open_home()
             swipe(240,520,240,300);tap('Search installed apps…');shell('input','text',label);time.sleep(.2)
-            shell('input','swipe',75,170,75,170,750);time.sleep(.3)
+            tap_library_entry(label,long_press=True)
             if find('Add to Home') is not None:tap('Add to Home')
             else:shell('input','keyevent','KEYCODE_BACK')
         assert len(json.loads(saved_preference('home_apps')))==9
