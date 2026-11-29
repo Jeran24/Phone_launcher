@@ -15,6 +15,7 @@ public final class EagleKeyboard extends InputMethodService {
   private long lastShift;
   private LinearLayout keyboard;
   private int navigationPadding;
+  private String lastGeometry = "";
   private final Handler repeat = new Handler(Looper.getMainLooper());
   private final Runnable erase = new Runnable() {
     public void run() {
@@ -50,6 +51,9 @@ public final class EagleKeyboard extends InputMethodService {
     }
     keyboard = new LinearLayout(this);
     keyboard.setOrientation(LinearLayout.VERTICAL);
+    if (Build.VERSION.SDK_INT >= 30) getWindow()
+      .getWindow()
+      .setDecorFitsSystemWindows(false);
     final LinearLayout input = keyboard;
     input.setOnApplyWindowInsetsListener((v, insets) -> {
       updateNavigationPadding(input);
@@ -110,6 +114,28 @@ public final class EagleKeyboard extends InputMethodService {
     if (navigationPadding != next) {
       navigationPadding = next;
       input.setPadding(dp(4), dp(6), dp(4), dp(6) + navigationPadding);
+    }
+    if (
+      (getApplicationInfo().flags &
+        android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) !=
+        0 &&
+      input.getChildCount() == 4 &&
+      input.getChildAt(3).getHeight() > 0
+    ) {
+      int bottom = input.getChildAt(3).getBottom();
+      String geometry =
+        "keysBottom=" +
+        bottom +
+        " contentBottom=" +
+        (input.getHeight() - input.getPaddingBottom()) +
+        " windowKeysBottom=" +
+        (position[1] + bottom) +
+        " safeWindowBottom=" +
+        (decor.getHeight() - reserved);
+      if (!geometry.equals(lastGeometry)) {
+        lastGeometry = geometry;
+        android.util.Log.d("EaglePortKeyboardLayout", geometry);
+      }
     }
   }
 

@@ -217,7 +217,7 @@ def main():
     screen('11-library')
     # Exercise the optional Android input method without collecting typed content.
     shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
-    tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
+    tap('Search installed apps…');time.sleep(.5)
     for attempt in range(4):
         tree=nodes();grid=next(n for n in tree.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView')
         ime_top=list(map(int,re.findall(r'\d+',grid.get('bounds'))))[3]
@@ -225,6 +225,17 @@ def main():
         shell('input','tap',100,70);time.sleep(1)
     (OUT/'input-method-state.txt').write_text(shell('dumpsys','input_method'))
     assert ime_top<760,'IME did not resize the fixture; refusing to tap launcher navigation as keyboard keys'
+    for attempt in range(5):
+        geometry=shell('logcat','-d','-s','EaglePortKeyboardLayout:D','*:S')
+        entries=re.findall(r'keysBottom=(\d+) contentBottom=(\d+) windowKeysBottom=(\d+) safeWindowBottom=(\d+)',geometry)
+        if entries:
+            bottom,content,window_bottom,safe=map(int,entries[-1])
+            if bottom<=content and window_bottom<=safe:break
+        time.sleep(.4)
+    (OUT/'keyboard-geometry.txt').write_text(geometry)
+    assert entries and bottom<=content and window_bottom<=safe,'Keyboard bottom row is clipped or overlaps Android navigation'
+    screen('12-eagle-keyboard')
+    results.append({'assertion':'keyboard bottom row stays above system navigation controls','result':'pass'})
     density=int(re.findall(r'\d+',shell('wm','density'))[-1])/160
     width=int(re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1][0])
     rows=['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫']
