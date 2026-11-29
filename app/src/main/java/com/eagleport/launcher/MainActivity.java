@@ -1099,6 +1099,7 @@ public final class MainActivity extends Activity {
     if (event.getPointerCount() > 1) {
       blocked = true;
       pendingGesture = null;
+      clearIncomingPage();
       body
         .animate()
         .translationX(0)
@@ -1176,6 +1177,7 @@ public final class MainActivity extends Activity {
       }
       pendingGesture = null;
       if (had) {
+        if (next != null) followGesture(next, dx, dy);
         settleGesture(next);
         return true;
       }
@@ -1420,7 +1422,13 @@ public final class MainActivity extends Activity {
     }
     if (honey) image.setClipToOutline(true);
     cell.addView(image, lp(dp(size), dp(size)));
-    TextView label = text(entry.label, prefs.num("label_size", 12), foreground);
+    float visibleLabel = prefs.num("label_size", 12);
+    if (
+      where.equals("dock") &&
+      getResources().getConfiguration().fontScale > 1.3f &&
+      getResources().getConfiguration().screenHeightDp < 600
+    ) visibleLabel = Math.min(visibleLabel, 12);
+    TextView label = text(entry.label, visibleLabel, foreground);
     label.setGravity(Gravity.CENTER);
     label.setMaxLines(where.equals("dock") ? 1 : 2);
     label.setEllipsize(TextUtils.TruncateAt.END);
