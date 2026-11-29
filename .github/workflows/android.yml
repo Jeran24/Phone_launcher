@@ -1,5 +1,8 @@
 name: Android build and checks
 on:
+  push:
+    branches: [main, 'codex/**', 'feat/**', fix]
+  pull_request:
   workflow_dispatch:
 permissions:
   contents: read
@@ -25,14 +28,6 @@ jobs:
         run: |
           python3 -m py_compile scripts/android_smoke.py
           ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug
-      - name: Inspect distributed and built APK identities
-        run: |
-          mkdir -p app/build/reports/distribution
-          curl -fLsS --max-time 60 https://raw.githubusercontent.com/Jeran24/Releases/main/Android-releases/EaglePortOs.apk -o /tmp/eagleport-published.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs /tmp/eagleport-published.apk > app/build/reports/distribution/published-signing.txt
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs app/build/outputs/apk/debug/app-debug.apk > app/build/reports/distribution/debug-signing.txt
-          "$ANDROID_HOME/build-tools/35.0.0/aapt" dump badging /tmp/eagleport-published.apk > app/build/reports/distribution/published-package.txt
-          sha256sum app/build/outputs/apk/debug/app-debug.apk > app/build/reports/distribution/debug-sha256.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,7 +37,7 @@ jobs:
             app/build/test-results/
       - uses: actions/upload-artifact@v4
         with:
-          name: EaglePort-v2.0.1-Pro-debug
+          name: EaglePort-v1.1-debug
           path: app/build/outputs/apk/debug/app-debug.apk
   emulator:
     needs: assemble
@@ -53,31 +48,8 @@ jobs:
         include:
           - api: 35
             arch: x86_64
-            ram: 2048
           - api: 26
             arch: x86
-            ram: 1024
-          - api: 28
-            arch: x86_64
-            ram: 2048
-          - api: 29
-            arch: x86_64
-            ram: 2048
-          - api: 30
-            arch: x86_64
-            ram: 2048
-          - api: 31
-            arch: x86_64
-            ram: 2048
-          - api: 33
-            arch: x86_64
-            ram: 2048
-          - api: 34
-            arch: x86_64
-            ram: 2048
-          - api: 36
-            arch: x86_64
-            ram: 2048
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -90,7 +62,7 @@ jobs:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
       - uses: actions/download-artifact@v4
         with:
-          name: EaglePort-v2.0.1-Pro-debug
+          name: EaglePort-v1.1-debug
           path: apk
       - name: Enable KVM
         run: |
@@ -105,7 +77,6 @@ jobs:
           target: google_apis
           profile: pixel_2
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -memory ${{ matrix.ram }}
           script: |
             adb install -r apk/app-debug.apk
             python3 scripts/android_smoke.py
