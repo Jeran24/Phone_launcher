@@ -84,6 +84,7 @@ final class PerformanceProfile {
   }
 
   int glassQuality() {
+    if (!feature("glass")) return 0;
     int limit = lite
       ? 0
       : name.equals("quality") || name.equals("custom")

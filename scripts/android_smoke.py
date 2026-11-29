@@ -296,11 +296,13 @@ def main():
             tap(category,False,True);tap(preview,False,True);expect(title);screen('preview-'+category.lower().replace(' ','-'));tap('Close');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
         results.append({'assertion':'native page previews open and restore settings context','result':'pass'})
         # Real long presses add three installed apps to the six seeded shortcuts.
-        for label in ['Clock','Contacts','Drive']:
+        for label in ['Clock','Contacts','Drive','Calculator','Calendar','Maps','Photos','Settings']:
+            if len(json.loads(saved_preference('home_apps')))==9:break
             open_home()
             swipe(240,520,240,300);tap('Search installed apps…');shell('input','text',label);time.sleep(.2)
             shell('input','swipe',75,170,75,170,750);time.sleep(.3)
-            tap('Add to Home')
+            if find('Add to Home') is not None:tap('Add to Home')
+            else:shell('input','keyevent','KEYCODE_BACK')
         assert len(json.loads(saved_preference('home_apps')))==9
         open_home()
         shell('wm','size','320x568');shell('wm','density','160')

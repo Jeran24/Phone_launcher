@@ -2827,7 +2827,7 @@ public final class MainActivity extends Activity {
       } else {
         LinearLayout.LayoutParams cp = lp(
           horizontal
-            ? dp(Math.min(prefs.num("recent_size", 240), widthDp() - 60))
+            ? dp(Math.min(prefs.num("recent_size", 200), widthDp() - 60))
             : -1,
           -2
         );
@@ -3836,9 +3836,16 @@ public final class MainActivity extends Activity {
   ) {
     LinearLayout c = card(parent);
     add(c, title(name, 16), -2);
-    int current = Arrays.asList(values).indexOf(
-      prefs.str(key, key.equals("performance") ? "auto" : values[0])
-    );
+    String fallback = values[0];
+    if (key.equals("performance")) fallback = "auto";
+    else if (key.equals("blur_quality")) fallback = "medium";
+    else if (key.equals("animation_quality")) fallback = "standard";
+    else if (
+      key.equals("glass_quality") || key.equals("gradient_quality")
+    ) fallback = "high";
+    else if (key.equals("shadow_quality")) fallback = "low";
+    final String defaultChoice = fallback;
+    int current = Arrays.asList(values).indexOf(prefs.str(key, defaultChoice));
     TextView selected = button(labels[Math.max(0, current)] + "   ⌄", () -> {});
     selected.setGravity(Gravity.CENTER_VERTICAL);
     space(c, 5);
@@ -3848,7 +3855,10 @@ public final class MainActivity extends Activity {
         .setTitle(name)
         .setSingleChoiceItems(
           labels,
-          Math.max(0, Arrays.asList(values).indexOf(prefs.str(key, values[0]))),
+          Math.max(
+            0,
+            Arrays.asList(values).indexOf(prefs.str(key, defaultChoice))
+          ),
           (d, which) -> {
             prefs.put(key, values[which]);
             if (key.equals("theme")) prefs.put("accent", 0);
@@ -4513,9 +4523,8 @@ public final class MainActivity extends Activity {
           l,
           text(
             manager != null && manager.isLowRamDevice()
-              ? "Android identifies this as a low-RAM device. Lite Mode is recommended."
-              : "Balanced Mode is recommended. Automatic adaptation can reduce effects when" +
-                  " Android reports low memory.",
+              ? "Android identifies this as a low-RAM device. Automatic Optimization selects Maximum Performance for this phone."
+              : "Automatic Optimization balances effects with this phone's capabilities. Memory, battery and thermal limits can temporarily reduce detail.",
             15,
             muted
           ),
@@ -4528,14 +4537,6 @@ public final class MainActivity extends Activity {
           "performance",
           Compatibility.profiles(),
           Compatibility.labels(),
-          true
-        );
-        settingToggle(
-          l,
-          "Automatic adaptation",
-          "Follow Android's memory signals",
-          "adaptive",
-          true,
           true
         );
         break;
