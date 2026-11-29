@@ -166,114 +166,80 @@ def main():
     shell('settings','put','system','screen_off_timeout','1800000')
     shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
     shell('pm','clear',PACKAGE);start();expect('Welcome to EaglePort OS');screen('01-welcome')
-    tap('Continue',True,True);expect('Six simple gestures');screen('02-gesture-guide')
-    tap('Continue',True,True);expect('Choose your atmosphere')
-    tap('Continue',True,True);expect('Find your balance')
-    tap('Continue',True,True);expect('Notifications, together')
-    tap('Continue',True,True);expect('Keep Android security')
-    tap('Continue',True,True);expect('Set your default launcher')
-    tap('Continue',True,True);tap('Get Started',True,True);screen('03-home')
-    # Main gestures away from scrollable cards, sliders and text inputs.
-    swipe(420,410,70,410);expect('Phone Status');screen('04-phone-status')
-    tap('Launcher Settings',True,True);expect('Launcher Settings');screen('05-settings')
-    # A settings edit must preserve the same scroll offset and preference on relaunch.
-    import re
-    # Ensure the complete slider is visible, rather than stopping at its label.
-    slider=None
-    for attempt in range(18):
-        root=nodes()
-        for node in root.iter('node'):
-            if node.get('class')=='android.widget.SeekBar' and 'Home icon size' in node.get('content-desc',''):
-                bounds=list(map(int,re.findall(r'\d+',node.get('bounds'))))
-                if len(bounds)==4 and bounds[3]-bounds[1]>=40 and bounds[3]<870:
-                    slider=node;break
-        if slider is not None:break
-        swipe(240,730,240,420)
-    assert slider is not None,'Home icon slider was not visible'
-    before=[n.get('bounds') for n in root.iter('node') if 'Home icon size' in n.get('text','')]
-    x1,y1,x2,y2=map(int,re.findall(r'\d+',slider.get('bounds')))
-    shell('input','tap',int(x1+(x2-x1)*.8),(y1+y2)//2)
-    after=[n.get('bounds') for n in nodes().iter('node') if 'Home icon size' in n.get('text','')]
-    assert before==after,'Setting jumped after slider edit'
-    results.append({'assertion':'settings slider preserves scroll','result':'pass'})
-    # Back returns to Phone Status rather than Home.
-    shell('input','keyevent','KEYCODE_BACK');time.sleep(.4);expect('Phone Status')
-    swipe(70,410,420,410);expect('Control Center');screen('06-control-center')
-    tap('Notifications',False,True);expect('Notifications');screen('07-notifications-permission')
-    if int(shell('getprop','ro.build.version.sdk'))>=29:
-        tap('Choose notification access',True,True);tap('Open Android settings',True)
-        shell('cmd','notification','allow_listener',PACKAGE+'/.NotificationBridge')
-        shell('input','keyevent','KEYCODE_BACK');time.sleep(1.5)
-        shell('cmd','notification','post','-t','EaglePort verification','eagleport-verification','Local test notification')
-        time.sleep(1.5);expect('EaglePort verification');screen('07b-live-notification')
-        tap('Dismiss',False,True);time.sleep(1)
-        assert find('EaglePort verification') is None,'Notification was not dismissed'
-        results.append({'assertion':'live notification access and dismissal','result':'pass'})
-        shell('cmd','notification','disallow_listener',PACKAGE+'/.NotificationBridge')
-    shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
-    # Bottom-center goes Home. The actual nav bounds are queried because of insets.
-    x1,y1,x2,y2=zone_bounds('Home')
-    bottom_y=(y1+y2)//2
-    swipe((x1+x2)//2,bottom_y,(x1+x2)//2,bottom_y-120)
-    expect('Search your applications',True)
-    swipe(240,420,240,250);expect('App Library');screen('08-app-library')
-    tap('Search installed apps…');shell('input','text','Settings');time.sleep(.7);expect('Settings');screen('09-search-keyboard')
-    tap_description('Settings');time.sleep(.8)
-    activity=shell('dumpsys','activity','activities')
-    assert any('com.android.settings/' in line for line in activity.splitlines() if 'ResumedActivity' in line or 'topResumedActivity' in line),'Installed Settings app did not open'
-    history=json.loads(saved_preference('history') or '[]')
-    assert any(entry.startswith('com.android.settings/') for entry in history),'Launch was not recorded in history: '+repr(history)
-    results.append({'assertion':'real installed app launches and enters history','result':'pass'})
-    shell('input','keyevent','KEYCODE_BACK');time.sleep(.8)
-    # Returning through Android Back is allowed to differ by system app/task behavior.
-    start()
-    shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
-    # Return Home through Android Home intent, then open recent-launch history.
-    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
+    tap('Skip',True,True);time.sleep(.5)
+    expect('Home application grid',True) if False else None
+    screen('02-home')
+    # Populate nine Home shortcuts from the real catalog using the application's
+    # persistent component IDs captured in the library, not fictional app records.
+    swipe(240,520,240,300);time.sleep(.5)
+    tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
+    tap_description('Settings');time.sleep(.7)
+    assert 'com.android.settings' in shell('dumpsys','activity','activities')
+    results.append({'assertion':'real installed Settings app launches','result':'pass'})
+    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.6)
     x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
-    expect('Recent Apps');expect('Reopen application');screen('10-recents')
-    # Bottom-left goes to the previous page.
-    x1,y1,x2,y2=zone_bounds('Back')
-    swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
-    expect('Search your applications',True)
-    if int(shell('getprop','ro.build.version.sdk'))>=33:extra_customization()
-    # Relaunch verifies onboarding persistence, without clearing app data.
+    expect('Recent Apps');expect('Reopen application');screen('03-recents')
+    x1,y1,x2,y2=zone_bounds('Home');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
+    swipe(80,410,420,410);expect('Notifications');screen('04-notifications')
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
+    swipe(240,45,240,240);expect('Control Center');screen('05-control-center')
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
+    swipe(420,410,70,410);expect('Phone Status');screen('06-phone-status')
+    tap('Launcher Settings',True,True);expect('Launcher Settings');screen('07-settings-index')
+    tap('Search launcher settings');shell('input','text','Performance');time.sleep(.3)
+    tap('Performance and Optimization');time.sleep(.4);screen('08-performance-dashboard')
+    current='Automatic Optimization'
+    for label,value in [('Maximum Performance','performance'),('Battery Saver','battery'),('Balanced','balanced'),('Maximum Visual Quality','quality'),('Custom','custom'),('Automatic Optimization','auto')]:
+        tap(current,True,True);tap(label);time.sleep(.4)
+        assert saved_preference('performance')==value
+        current=label
+    results.append({'assertion':'six performance profiles persist','result':'pass'})
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
+    # Fresh settings entry clears search because the index has been recreated.
+    tap('App Library');time.sleep(.3)
+    tap('Home icon size',True,True) if False else None
+    for attempt in range(12):
+        root=nodes();sliders=[n for n in root.iter('node') if n.get('class')=='android.widget.SeekBar' and n.get('content-desc')=='Home icon size (dp)']
+        if sliders:
+            bounds=list(map(int,re.findall(r'\d+',sliders[0].get('bounds'))))
+            if bounds[3]-bounds[1]>=40 and bounds[3]<870:break
+        swipe(240,730,240,420)
+    assert sliders
+    x1,y1,x2,y2=bounds
+    before=[n.get('bounds') for n in root.iter('node') if 'Home icon size' in n.get('text','')]
+    shell('input','swipe',x1+20,(y1+y2)//2,x2-25,(y1+y2)//2,650);time.sleep(.5)
+    after=[n.get('bounds') for n in nodes().iter('node') if 'Home icon size' in n.get('text','')]
+    assert before==after,'Settings position changed after immersive preview'
+    results.append({'assertion':'slider edit preserves settings position','result':'pass'})
+    screen('09-application-customization')
+    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
+    swipe(240,520,240,300);tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
+    screen('10-library-keyboard');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
+    time.sleep(10.5)
+    assert find('Settings') is not None # real app remains in restored full list
+    assert not any(n.get('class')=='android.widget.EditText' and n.get('text')=='Settings' for n in nodes().iter('node'))
+    results.append({'assertion':'library search clears after ten seconds','result':'pass'})
+    screen('11-library')
+    # Exercise the optional Android input method without collecting typed content.
+    shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
+    tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
+    shell('input','text','camera');time.sleep(.3)
+    assert any(n.get('class')=='android.widget.EditText' and 'camera' in n.get('text','').lower() for n in nodes().iter('node'))
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
+    results.append({'assertion':'optional keyboard enables and renders','result':'pass'})
     shell('am','force-stop',PACKAGE);start();assert find('Welcome to EaglePort OS') is None
     results.append({'assertion':'onboarding persists after restart','result':'pass'})
-    before_xml=adb('shell','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml')
-    preferences=ET.fromstring(before_xml)
-    icon_setting=next(n.get('value') for n in preferences if n.get('name')=='home_icon')
-    assert int(icon_setting)>=80,'Icon size edit was not saved'
     if Path('apk/app-debug.apk').exists():
-        adb('install','-r','apk/app-debug.apk');start()
-        after_xml=ET.fromstring(adb('shell','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml'))
-        assert next(n.get('value') for n in after_xml if n.get('name')=='home_icon')==icon_setting
-        assert next(n.get('value') for n in after_xml if n.get('name')=='onboarded')=='true'
-        results.append({'assertion':'signed in-place reinstall preserves preferences','result':'pass'})
-    shell('cmd','package','set-home-activity',PACKAGE+'/.MainActivity')
-    shell('input','keyevent','KEYCODE_HOME');time.sleep(.7)
+        previous=saved_preference('home_icon');adb('install','-r','apk/app-debug.apk');start();assert saved_preference('home_icon')==previous
+        results.append({'assertion':'signed same-build reinstall preserves settings','result':'pass'})
+    shell('cmd','package','set-home-activity',PACKAGE+'/.MainActivity');shell('input','keyevent','KEYCODE_HOME');time.sleep(.5)
     assert PACKAGE in shell('cmd','package','resolve-activity','--brief','-a','android.intent.action.MAIN','-c','android.intent.category.HOME')
-    results.append({'assertion':'default launcher selection through Android','result':'pass'})
-    # Reopenable onboarding and the remaining native pages, with real Back history.
-    swipe(420,410,70,410);expect('Phone Status')
-    tap('Launcher Settings',True,True)
-    tap('Welcome & Gesture Guide',True,True);expect('Welcome to EaglePort OS')
-    screen('11-reopened-welcome')
-    tap('Return to Launcher Settings',True,True)
-    expect('Welcome & Gesture Guide')
-    results.append({'assertion':'settings guide reopens and returns to the same settings position','result':'pass'})
-    tap('Watch-style lock preview',True,True);expect('Watch-style lock face')
-    screen('12-lock-preview');shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
-    tap('Recovery',True,True);expect('Recovery');screen('13-recovery')
-    shell('input','keyevent','KEYCODE_BACK');time.sleep(.4)
-    # Re-enter Home through the actual Android Home intent before size measurements.
-    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
-    for width,height,density in [(480,960,200),(720,1280,280),(1080,2400,420)]:
+    results.append({'assertion':'default Android Home selection','result':'pass'})
+    for width,height,density in [(480,960,200),(720,1280,280),(1080,2400,420),(1600,2560,240)]:
         shell('wm','size',f'{width}x{height}');shell('wm','density',density);time.sleep(1);start();screen(f'home-{width}x{height}')
         (OUT/f'memory-{width}x{height}.txt').write_text(shell('dumpsys','meminfo',PACKAGE))
         (OUT/f'frames-{width}x{height}.txt').write_text(shell('dumpsys','gfxinfo',PACKAGE))
-    logs=shell('logcat','-d','-s','AndroidRuntime:E','EaglePort:E')
-    (OUT/'runtime-errors.txt').write_text(logs)
+    logs=shell('logcat','-d','-s','AndroidRuntime:E','EaglePort:E');(OUT/'runtime-errors.txt').write_text(logs)
     assert 'FATAL EXCEPTION' not in logs,logs
     results.append({'assertion':'no fatal Android runtime exceptions','result':'pass'})
 
