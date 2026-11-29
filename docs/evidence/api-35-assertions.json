@@ -1,0 +1,150 @@
+[
+  {
+    "assertion": "Welcome to EaglePort OS",
+    "result": "pass"
+  },
+  {
+    "assertion": "Six simple gestures",
+    "result": "pass"
+  },
+  {
+    "assertion": "Choose your atmosphere",
+    "result": "pass"
+  },
+  {
+    "assertion": "Find your balance",
+    "result": "pass"
+  },
+  {
+    "assertion": "Notifications, together",
+    "result": "pass"
+  },
+  {
+    "assertion": "Keep Android security",
+    "result": "pass"
+  },
+  {
+    "assertion": "Set your default launcher",
+    "result": "pass"
+  },
+  {
+    "assertion": "Phone Status",
+    "result": "pass"
+  },
+  {
+    "assertion": "Launcher Settings",
+    "result": "pass"
+  },
+  {
+    "assertion": "settings slider preserves scroll",
+    "result": "pass"
+  },
+  {
+    "assertion": "Phone Status",
+    "result": "pass"
+  },
+  {
+    "assertion": "Control Center",
+    "result": "pass"
+  },
+  {
+    "assertion": "Notifications",
+    "result": "pass"
+  },
+  {
+    "assertion": "EaglePort verification",
+    "result": "pass"
+  },
+  {
+    "assertion": "live notification access and dismissal",
+    "result": "pass"
+  },
+  {
+    "assertion": "Search your applications",
+    "result": "pass"
+  },
+  {
+    "assertion": "App Library",
+    "result": "pass"
+  },
+  {
+    "assertion": "Settings",
+    "result": "pass"
+  },
+  {
+    "assertion": "real installed app launches and enters history",
+    "result": "pass"
+  },
+  {
+    "assertion": "Recent Apps",
+    "result": "pass"
+  },
+  {
+    "assertion": "Reopen application",
+    "result": "pass"
+  },
+  {
+    "assertion": "Search your applications",
+    "result": "pass"
+  },
+  {
+    "assertion": "Phone Status",
+    "result": "pass"
+  },
+  {
+    "assertion": "native theme changes apply and persist without leaving settings",
+    "result": "pass"
+  },
+  {
+    "assertion": "Android photo picker, wallpaper import and zero opacity",
+    "result": "pass"
+  },
+  {
+    "assertion": "all four performance profiles render and persist",
+    "result": "pass"
+  },
+  {
+    "assertion": "Lite Mode optionally hides Home widgets",
+    "result": "pass"
+  },
+  {
+    "assertion": "onboarding persists after restart",
+    "result": "pass"
+  },
+  {
+    "assertion": "signed in-place reinstall preserves preferences",
+    "result": "pass"
+  },
+  {
+    "assertion": "default launcher selection through Android",
+    "result": "pass"
+  },
+  {
+    "assertion": "Phone Status",
+    "result": "pass"
+  },
+  {
+    "assertion": "Welcome to EaglePort OS",
+    "result": "pass"
+  },
+  {
+    "assertion": "Welcome & Gesture Guide",
+    "result": "pass"
+  },
+  {
+    "assertion": "settings guide reopens and returns to the same settings position",
+    "result": "pass"
+  },
+  {
+    "assertion": "Watch-style lock face",
+    "result": "pass"
+  },
+  {
+    "assertion": "Recovery",
+    "result": "pass"
+  },
+  {
+    "assertion": "no fatal Android runtime exceptions",
+    "result": "pass"
+  }
+]

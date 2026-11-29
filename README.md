@@ -94,8 +94,12 @@ uses installed Android icons. Browser system controls explain their APK behavior
 The browser's Battery API is used only where available. No fake notifications,
 hardware statistics or live task screenshots are supplied.
 
-See `work.txt` for milestone evidence, limitations and remaining risks, and
-`docs/validation.md` for the device/browser verification record and visual comparison.
+See [work.txt](work.txt) for milestone evidence, limitations and remaining risks,
+[validation](docs/validation.md) for test results and reference comparison, and
+the [native screenshot gallery](docs/screenshots/README.md).
+The verified APK and both emulator jobs passed in [Actions run 46179584996](https://github.com/Jeran24/Phone_launcher/actions/runs/46179584996)
+(source `b48fcb3`): 10 unit tests, 30 API26 assertions and 37 API35 assertions.
+Lint has zero errors and 15 advisories; physical-device performance remains to be profiled.
 Run device smoke checks only on a disposable emulator: `python3 scripts/android_smoke.py`.
 The script deliberately refuses to clear data on a physical phone.
 

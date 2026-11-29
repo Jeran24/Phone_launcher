@@ -40,6 +40,7 @@ public final class MainActivity extends Activity {
   private final Map<View, Integer> surfaces = new IdentityHashMap<>();
   private final Map<TextView, Integer> tones = new IdentityHashMap<>();
   private ImageView wallpaperView;
+  private int legacyVisibleHeight;
   private View wallpaperPreview;
   private LinearLayout root, body, nav, notificationList;
   private ScrollView pageScroll;
@@ -733,13 +734,17 @@ public final class MainActivity extends Activity {
       getWindow().getDecorView().setSystemUiVisibility(flags);
       if (root.getTag() == null) {
         root.setTag("legacy_insets");
+        legacyVisibleHeight = 0;
         root.getViewTreeObserver()
             .addOnGlobalLayoutListener(
                 () -> {
                   if (root == null) return;
                   Rect frame = new Rect();
                   root.getWindowVisibleDisplayFrame(frame);
-                  keyboardVisible = root.getRootView().getHeight() - frame.bottom > dp(150);
+                  boolean editingInput = getCurrentFocus() instanceof EditText;
+                  if (!editingInput)
+                    legacyVisibleHeight = Math.max(legacyVisibleHeight, frame.height());
+                  keyboardVisible = editingInput && legacyVisibleHeight - frame.height() > dp(150);
                   nav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
                 });
       }
@@ -1801,6 +1806,14 @@ public final class MainActivity extends Activity {
     LinearLayout preview = card(l);
     wallpaperPreview = preview;
     surfaces.remove(preview);
+    preview.setClipToOutline(true);
+    preview.setOutlineProvider(
+        new ViewOutlineProvider() {
+          @Override
+          public void getOutline(View view, Outline outline) {
+            outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), dp(22));
+          }
+        });
     TextView previewLabel = title("Your wallpaper", 16);
     add(preview, previewLabel, dp(55));
     preview.setBackground(
