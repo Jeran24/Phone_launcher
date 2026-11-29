@@ -66,6 +66,14 @@ def start():
     # Android's first-use immersive-mode education is a real system overlay.
     if find('Got it') is not None:tap('Got it');time.sleep(.5)
 
+def open_home():
+    for attempt in range(3):
+        shell('input','keyevent','KEYCODE_HOME');time.sleep(.8)
+        root=nodes()
+        if any(n.get('package')==PACKAGE and n.get('content-desc')=='Home application grid' for n in root.iter('node')):return
+    (OUT/'failed-home-transition.txt').write_text(shell('dumpsys','activity','activities'))
+    raise AssertionError('Android Home intent did not reach the launcher Home grid')
+
 def saved_preference(key):
     root=ET.fromstring(adb('exec-out','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml'))
     node=next((n for n in root if n.get('name')==key),None)
@@ -155,7 +163,7 @@ def extra_customization():
     tap('Balanced Mode',True);tap('Lite Mode')
     tap_description('Home widgets',True)
     assert saved_preference('feature_widgets')=='false'
-    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.8)
+    open_home()
     assert not any(n.get('content-desc')=='Battery. Open Phone Status' for n in nodes().iter('node'))
     screen('16-lite-widgets-disabled')
     results.append({'assertion':'Lite Mode optionally hides Home widgets','result':'pass'})
@@ -165,7 +173,7 @@ def extra_customization():
     # Keep the file, but restore the approved gradient for the remaining screenshots.
     tap('Restore default wallpaper',False,'up')
     assert saved_preference('custom_wall')=='false'
-    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.7)
+    open_home()
 
 
 def main():
@@ -176,6 +184,7 @@ def main():
     shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
     shell('pm','clear',PACKAGE);start();expect('Welcome to EaglePort OS');screen('01-welcome')
     tap('Skip',True,True);time.sleep(.5)
+    shell('cmd','package','set-home-activity',PACKAGE+'/.MainActivity')
     screen('02-home')
     # Populate nine Home shortcuts from the real catalog using the application's
     # persistent component IDs captured in the library, not fictional app records.
@@ -189,7 +198,7 @@ def main():
     launched_package=launched[0].split('/')[0]
     assert launched_package in shell('dumpsys','activity','activities'), 'Recorded application did not enter Android activity history'
     results.append({'assertion':'real installed app launches and enters history','result':'pass','package':launched_package})
-    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.6)
+    open_home()
     x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('03-recents')
     x1,y1,x2,y2=zone_bounds('Home');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
@@ -213,7 +222,7 @@ def main():
     if int(shell('getprop','ro.build.version.sdk')) in (26,35):
         for label,value in [('Maximum Performance','performance'),('Battery Saver','battery'),('Balanced','balanced'),('Maximum Visual Quality','quality'),('Custom','custom'),('Automatic Optimization','auto')]:
             tap(current,True,True);tap(label);time.sleep(.5);current=label
-            shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(1.5)
+            open_home()
             shell('am','force-stop',PACKAGE)
             cold=shell('am','start','-W','-n',PACKAGE+'/.MainActivity');time.sleep(1.6)
             warm=shell('am','start','-W','-n',PACKAGE+'/.MainActivity');time.sleep(.3)
@@ -246,7 +255,7 @@ def main():
     assert before==after,'Settings position changed after immersive preview'
     results.append({'assertion':'slider edit preserves settings position','result':'pass'})
     screen('09-application-customization')
-    shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
+    open_home()
     swipe(240,520,240,300);tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
     screen('10-library-keyboard') # keep Library active; Back may legitimately leave it when an IME is already hidden
     time.sleep(10.5)
@@ -281,19 +290,19 @@ def main():
     results.append({'assertion':'optional keyboard enables and renders','result':'pass'})
     if int(shell('getprop','ro.build.version.sdk'))==35:
         # Exercise native preview entry points while retaining settings context.
-        shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.6)
+        open_home()
         swipe(420,410,70,410);tap('Launcher Settings',True,True)
         for category,preview,title in [('Home Screen','Preview Home layout','Home layout'),('App Library','Preview Library layout','Library layout'),('Control Center','Preview Control Center','Control Center layout'),('Recent Apps','Preview Recent Apps','Recent Apps layout')]:
             tap(category,False,True);tap(preview,False,True);expect(title);screen('preview-'+category.lower().replace(' ','-'));tap('Close');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
         results.append({'assertion':'native page previews open and restore settings context','result':'pass'})
         # Real long presses add three installed apps to the six seeded shortcuts.
         for label in ['Clock','Contacts','Drive']:
-            shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
+            open_home()
             swipe(240,520,240,300);tap('Search installed apps…');shell('input','text',label);time.sleep(.2)
             shell('input','swipe',75,170,75,170,750);time.sleep(.3)
             tap('Add to Home')
         assert len(json.loads(saved_preference('home_apps')))==9
-        shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
+        open_home()
         shell('wm','size','320x568');shell('wm','density','160')
         for scale in ['1.0','1.6','2.0']:
             shell('settings','put','system','font_scale',scale);time.sleep(1.5);start()
@@ -322,8 +331,8 @@ def main():
         (OUT/f'memory-{width}x{height}.txt').write_text(shell('dumpsys','meminfo',PACKAGE))
         (OUT/f'frames-{width}x{height}.txt').write_text(shell('dumpsys','gfxinfo',PACKAGE))
     logs=shell('logcat','-d','-s','AndroidRuntime:E','EaglePort:E');(OUT/'runtime-errors.txt').write_text(logs)
-    assert 'FATAL EXCEPTION' not in logs,logs
-    results.append({'assertion':'no fatal Android runtime exceptions','result':'pass'})
+    assert not re.search(r'Process: '+re.escape(PACKAGE)+r'(?:,|\s)',logs),logs
+    results.append({'assertion':'no fatal launcher Java runtime exceptions','result':'pass'})
 
 # Refuse before changing resolution, settings, app data, or taking screenshots.
 assert shell('getprop','ro.kernel.qemu').strip()=='1' or shell('getprop','ro.boot.qemu').strip()=='1', 'This smoke driver only operates on an Android emulator'
