@@ -167,7 +167,6 @@ def main():
     shell('input','keyevent','KEYCODE_WAKEUP');shell('wm','dismiss-keyguard')
     shell('pm','clear',PACKAGE);start();expect('Welcome to EaglePort OS');screen('01-welcome')
     tap('Skip',True,True);time.sleep(.5)
-    expect('Home application grid',True) if False else None
     screen('02-home')
     # Populate nine Home shortcuts from the real catalog using the application's
     # persistent component IDs captured in the library, not fictional app records.
@@ -219,7 +218,6 @@ def main():
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     # Fresh settings entry clears search because the index has been recreated.
     tap('App Library');time.sleep(.3)
-    tap('Home icon size',True,True) if False else None
     for attempt in range(12):
         root=nodes();sliders=[n for n in root.iter('node') if n.get('class')=='android.widget.SeekBar' and n.get('content-desc')=='Home icon size (dp)']
         if sliders:
@@ -245,7 +243,8 @@ def main():
     # Exercise the optional Android input method without collecting typed content.
     shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
     tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
-    shell('input','text','camera');time.sleep(.3)
+    for key in 'camera':tap(key)
+    time.sleep(.3)
     assert any(n.get('class')=='android.widget.EditText' and 'camera' in n.get('text','').lower() for n in nodes().iter('node'))
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
     results.append({'assertion':'optional keyboard enables and renders','result':'pass'})
