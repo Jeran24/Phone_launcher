@@ -1,0 +1,150 @@
+{
+  "source": "1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a",
+  "run": 46251807190,
+  "unit_tests": 11,
+  "lint_errors": 0,
+  "lint_warnings": 27,
+  "passing_apis": [
+    26,
+    28,
+    29,
+    30,
+    31,
+    33,
+    35
+  ],
+  "pending_corrected_tests": [
+    34,
+    36
+  ],
+  "requested_ram_mib": {
+    "26": 1024,
+    "other": 2048
+  },
+  "observed_api26_ram": "Emulator raised RAM to1536MiB; not a true1GiB test",
+  "profiles": {
+    "26": [
+      {
+        "profile": "performance",
+        "pss_mib": 22.8,
+        "frames": 23,
+        "janky": "Janky frames: 19 (82.61%)",
+        "start_total_ms": [
+          "69770",
+          "0"
+        ]
+      },
+      {
+        "profile": "battery",
+        "pss_mib": 22.9,
+        "frames": 21,
+        "janky": "Janky frames: 17 (80.95%)",
+        "start_total_ms": [
+          "1071",
+          "0"
+        ]
+      },
+      {
+        "profile": "balanced",
+        "pss_mib": 27.9,
+        "frames": 243,
+        "janky": "Janky frames: 243 (100.00%)",
+        "start_total_ms": [
+          "1258",
+          "0"
+        ]
+      },
+      {
+        "profile": "quality",
+        "pss_mib": 39.0,
+        "frames": 247,
+        "janky": "Janky frames: 246 (99.60%)",
+        "start_total_ms": [
+          "1323",
+          "0"
+        ]
+      },
+      {
+        "profile": "custom",
+        "pss_mib": 28.8,
+        "frames": 248,
+        "janky": "Janky frames: 248 (100.00%)",
+        "start_total_ms": [
+          "1279",
+          "0"
+        ]
+      },
+      {
+        "profile": "auto",
+        "pss_mib": 23.4,
+        "frames": 21,
+        "janky": "Janky frames: 16 (76.19%)",
+        "start_total_ms": [
+          "1003",
+          "0"
+        ]
+      }
+    ],
+    "35": [
+      {
+        "profile": "performance",
+        "pss_mib": 51.5,
+        "frames": 33,
+        "janky": "Janky frames: 20 (60.61%)",
+        "start_total_ms": [
+          "1757"
+        ]
+      },
+      {
+        "profile": "battery",
+        "pss_mib": 51.0,
+        "frames": 33,
+        "janky": "Janky frames: 18 (54.55%)",
+        "start_total_ms": [
+          "1611",
+          "0"
+        ]
+      },
+      {
+        "profile": "balanced",
+        "pss_mib": 54.4,
+        "frames": 281,
+        "janky": "Janky frames: 148 (52.67%)",
+        "start_total_ms": [
+          "1736",
+          "0"
+        ]
+      },
+      {
+        "profile": "quality",
+        "pss_mib": 53.4,
+        "frames": 133,
+        "janky": "Janky frames: 133 (100.00%)",
+        "start_total_ms": [
+          "1944",
+          "0"
+        ]
+      },
+      {
+        "profile": "custom",
+        "pss_mib": 54.2,
+        "frames": 279,
+        "janky": "Janky frames: 146 (52.33%)",
+        "start_total_ms": [
+          "1806",
+          "0"
+        ]
+      },
+      {
+        "profile": "auto",
+        "pss_mib": 51.4,
+        "frames": 32,
+        "janky": "Janky frames: 19 (59.38%)",
+        "start_total_ms": [
+          "1923",
+          "0"
+        ]
+      }
+    ]
+  }
+}

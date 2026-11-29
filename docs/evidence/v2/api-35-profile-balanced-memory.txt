@@ -1,0 +1,49 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 229689 Realtime: 229689
+
+** MEMINFO in pid 6165 [com.eagleport.launcher] **
+                   Pss  Private  Private  SwapPss      Rss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty    Total     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------   ------
+  Native Heap    19418    19380       12       39    20348    35740    23060     8611
+  Dalvik Heap     3277     3028      224       96     4112     5686     2843     2843
+ Dalvik Other     8216     1480        4        0    15240
+        Stack      912      912        0        0      920
+       Ashmem       11        0        0        0      584
+    Other dev       65        4       56        0      372
+     .so mmap     3554      156      492        8    34568
+    .jar mmap     4056        0     1672        0    45648
+    .apk mmap       52        0        0        0     1336
+    .ttf mmap      490        0      416        0      796
+    .dex mmap       10        0        0        0      864
+    .oat mmap       25        0        0        0     1664
+    .art mmap    10230     8084     1716       84    24132
+   Other mmap     4470        4      804        0     9440
+      Unknown      715      708        0        0     1168
+        TOTAL    55728    33756     5396      227   161192    41426    25903    11454
+
+ App Summary
+                       Pss(KB)                        Rss(KB)
+                        ------                         ------
+           Java Heap:    12828                          28244
+         Native Heap:    19380                          20348
+                Code:     2956                          98568
+               Stack:      912                            920
+            Graphics:        0                              0
+       Private Other:     3076
+              System:    16576
+             Unknown:                                   13112
+
+           TOTAL PSS:    55728            TOTAL RSS:   161192       TOTAL SWAP PSS:      227
+
+ Objects
+               Views:       56         ViewRootImpl:        1
+         AppContexts:        5           Activities:        1
+              Assets:       21        AssetManagers:        0
+       Local Binders:       21        Proxy Binders:       58
+       Parcel memory:        7         Parcel count:       30
+    Death Recipients:        0             WebViews:        0
+
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0

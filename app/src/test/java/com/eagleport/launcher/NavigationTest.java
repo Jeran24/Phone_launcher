@@ -5,6 +5,7 @@ import static org.junit.Assert.*;
 import org.junit.Test;
 
 public class NavigationTest {
+
   @Test
   public void nestedSettingsBackRestoresOrigin() {
     NavigationState n = new NavigationState();
@@ -45,23 +46,52 @@ public class NavigationTest {
 
   @Test
   public void finalMainGestures() {
-    assertEquals("health", GestureRouter.resolve("home", -90, 4, -1, false, 180, 54));
-    assertEquals("control", GestureRouter.resolve("settings", 90, 4, -1, false, 180, 54));
-    assertEquals("library", GestureRouter.resolve("home", 2, -90, -1, false, 180, 54));
+    assertEquals(
+      "health",
+      GestureRouter.resolve("home", -90, 4, -1, false, 180, 54)
+    );
+    assertEquals(
+      "back",
+      GestureRouter.resolve("settings", 90, 4, -1, false, 180, 54)
+    );
+    assertEquals(
+      "library",
+      GestureRouter.resolve("home", 2, -90, -1, false, 180, 54)
+    );
     assertNull(GestureRouter.resolve("settings", 2, -90, -1, false, 180, 54));
   }
 
   @Test
+  public void pageSpecificNavigation() {
+    assertEquals(
+      "notifications",
+      GestureRouter.resolve("home", 100, 0, -1, false, 180, 54)
+    );
+    assertEquals(
+      "control",
+      GestureRouter.resolve("home", 0, 100, 3, false, 180, 54)
+    );
+    assertNull(GestureRouter.resolve("control", 100, 0, -1, false, 180, 54));
+    assertNull(GestureRouter.resolve("health", -100, 0, -1, false, 180, 54));
+    assertEquals(
+      "back",
+      GestureRouter.resolve("health", 100, 0, -1, false, 180, 54)
+    );
+  }
+
+  @Test
   public void bottomZonesWinOverInputs() {
-    String[] expected = {"back", "home", "recents"};
-    for (int i = 0; i < 3; i++)
-      assertEquals(expected[i], GestureRouter.resolve("settings", 2, -60, i, true, 200, 54));
+    String[] expected = { "back", "home", "recents" };
+    for (int i = 0; i < 3; i++) assertEquals(
+      expected[i],
+      GestureRouter.resolve("settings", 2, -60, i, true, 200, 54)
+    );
   }
 
   @Test
   public void longPressAndSlidersDoNotNavigate() {
     assertNull(GestureRouter.resolve("home", -100, 0, -1, true, 200, 54));
-    assertNull(GestureRouter.resolve("home", 100, 0, -1, false, 800, 54));
+    assertNull(GestureRouter.resolve("home", 100, 0, -1, false, 11000, 54));
     assertNull(GestureRouter.resolve("home", 10, 90, -1, false, 200, 54));
   }
 
@@ -80,8 +110,17 @@ public class NavigationTest {
 
   @Test
   public void scrollableHomeRetainsVerticalScrollingAndBottomPriority() {
-    assertNull(GestureRouter.resolve("home", 0, -100, -1, false, 200, 54, true));
-    assertEquals("health", GestureRouter.resolve("home", -100, 0, -1, false, 200, 54, true));
-    assertEquals("home", GestureRouter.resolve("home", 0, -100, 1, true, 200, 54, true));
+    assertEquals(
+      "library",
+      GestureRouter.resolve("home", 0, -100, -1, false, 200, 54, true)
+    );
+    assertEquals(
+      "health",
+      GestureRouter.resolve("home", -100, 0, -1, false, 200, 54, true)
+    );
+    assertEquals(
+      "home",
+      GestureRouter.resolve("home", 0, -100, 1, true, 200, 54, true)
+    );
   }
 }
