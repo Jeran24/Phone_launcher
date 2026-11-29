@@ -20,6 +20,10 @@ def nodes():
         raw=adb('exec-out','cat','/sdcard/eagleport-window.xml',check=False)
         try:
             tree=ET.fromstring(raw)
+            if any(n.get('package')=='android' and "Pixel Launcher isn" in n.get('text','') for n in tree.iter('node')):
+                close=next((n for n in tree.iter('node') if n.get('package')=='android' and n.get('text','').casefold()=='close app'),None)
+                if close is not None:
+                    x1,y1,x2,y2=map(int,re.findall(r'\d+',close.get('bounds')));shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.7);continue
             cling=next((n for n in tree.iter('node') if n.get('package')=='android' and n.get('resource-id')=='android:id/ok' and n.get('text','').casefold()=='got it'),None)
             if cling is not None:
                 x1,y1,x2,y2=map(int,re.findall(r'\d+',cling.get('bounds')))
