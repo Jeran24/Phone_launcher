@@ -228,6 +228,7 @@ def main():
         if ime_top<760:break
         shell('input','tap',100,70);time.sleep(1)
     (OUT/'input-method-state.txt').write_text(shell('dumpsys','input_method'))
+    (OUT/'keyboard-window-state.txt').write_text(shell('dumpsys','window','windows'))
     assert ime_top<760,'IME did not resize the fixture; refusing to tap launcher navigation as keyboard keys'
     for attempt in range(5):
         geometry=shell('logcat','-d','-s','EaglePortKeyboardLayout:D','*:S')

@@ -51,9 +51,6 @@ public final class EagleKeyboard extends InputMethodService {
     }
     keyboard = new LinearLayout(this);
     keyboard.setOrientation(LinearLayout.VERTICAL);
-    if (Build.VERSION.SDK_INT >= 30) getWindow()
-      .getWindow()
-      .setDecorFitsSystemWindows(false);
     final LinearLayout input = keyboard;
     input.setOnApplyWindowInsetsListener((v, insets) -> {
       updateNavigationPadding(input);
