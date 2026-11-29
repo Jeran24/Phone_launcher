@@ -42,84 +42,21 @@ final class Glass {
       this.effects = effects;
     }
 
-    @Override
-    public void draw(Canvas canvas) {
-      RectF bounds = new RectF(getBounds());
-      bounds.inset(1, 1);
-      float w = bounds.width(), h = bounds.height();
-      if (w <= 0 || h <= 0) return;
-      int a = Math.round(opacity * 2.55f);
-      Path clip = new Path();
-      clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
-      canvas.save();
-      canvas.clipPath(clip);
-      paint.setStyle(Paint.Style.FILL);
-      paint.setColor(Color.WHITE);
-      paint.setShader(
-          new LinearGradient(
-              bounds.left,
-              bounds.top,
-              bounds.right,
-              bounds.bottom,
-              new int[] {
-                alpha(blend(base, Color.WHITE, effects ? .25f : .09f), a),
-                alpha(blend(base, accent, .21f), a),
-                alpha(blend(base, accent, .1f), Math.min(255, a + 25))
-              },
-              new float[] {0, .45f, 1},
-              Shader.TileMode.CLAMP));
-      canvas.drawRect(bounds, paint);
-      if (effects) {
-        paint.setShader(
-            new RadialGradient(
-                bounds.left + w * .05f,
-                bounds.top,
-                w * .85f,
-                new int[] {alpha(Color.WHITE, 55), alpha(Color.WHITE, 0)},
-                null,
-                Shader.TileMode.CLAMP));
-        canvas.drawRect(bounds, paint);
-        paint.setShader(
-            new RadialGradient(
-                bounds.right,
-                bounds.bottom,
-                w * .7f,
-                new int[] {alpha(accent, 85), alpha(accent, 0)},
-                null,
-                Shader.TileMode.CLAMP));
-        canvas.drawRect(bounds, paint);
-        paint.setShader(
-            new RadialGradient(
-                bounds.centerX(),
-                bounds.bottom + 5,
-                w * .45f,
-                new int[] {alpha(accent, 125), alpha(accent, 0)},
-                null,
-                Shader.TileMode.CLAMP));
-        canvas.drawRect(bounds, paint);
-      }
-      paint.setShader(null);
-      canvas.restore();
-      paint.setStyle(Paint.Style.STROKE);
-      paint.setStrokeWidth(Math.max(1, radius / 18));
-      int line = Math.round(border * 2.55f);
-      paint.setShader(
-          new LinearGradient(
-              bounds.left,
-              bounds.top,
-              bounds.right,
-              bounds.bottom,
-              new int[] {
-                alpha(Color.WHITE, line),
-                alpha(accent, line),
-                alpha(Color.WHITE, line / 2),
-                alpha(accent, line)
-              },
-              null,
-              Shader.TileMode.CLAMP));
-      canvas.drawRoundRect(bounds, radius, radius, paint);
-      paint.setShader(null);
-      paint.setStyle(Paint.Style.FILL);
+    private final RectF bounds=new RectF();
+    private final Path clip=new Path();
+    private Shader fill,line,shine,corner,glow;
+    @Override protected void onBoundsChange(Rect r){
+      bounds.set(r);bounds.inset(1,1);float w=bounds.width();if(w<=0||bounds.height()<=0)return;
+      clip.reset();clip.addRoundRect(bounds,radius,radius,Path.Direction.CW);
+      int a=Math.round(opacity*2.55f),edge=Math.round(border*2.55f);
+      fill=new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{alpha(blend(base,Color.WHITE,effects?.32f:.09f),a),alpha(blend(base,accent,.21f),a),alpha(blend(base,accent,.1f),Math.min(255,a+25))},new float[]{0,.45f,1},Shader.TileMode.CLAMP);
+      line=new LinearGradient(bounds.left,bounds.top,bounds.right,bounds.bottom,new int[]{alpha(Color.WHITE,edge),alpha(accent,edge),alpha(Color.WHITE,edge/2),alpha(accent,edge)},null,Shader.TileMode.CLAMP);
+      if(effects){shine=new RadialGradient(bounds.left+w*.05f,bounds.top,w*.85f,new int[]{alpha(Color.WHITE,75),alpha(Color.WHITE,0)},null,Shader.TileMode.CLAMP);corner=new RadialGradient(bounds.right,bounds.bottom,w*.7f,new int[]{alpha(accent,90),alpha(accent,0)},null,Shader.TileMode.CLAMP);glow=new RadialGradient(bounds.centerX(),bounds.bottom+5,w*.45f,new int[]{alpha(accent,125),alpha(accent,0)},null,Shader.TileMode.CLAMP);}
+    }
+    @Override public void draw(Canvas canvas){
+      if(fill==null)return;canvas.save();canvas.clipPath(clip);paint.setStyle(Paint.Style.FILL);paint.setShader(fill);canvas.drawRect(bounds,paint);
+      if(effects){paint.setShader(shine);canvas.drawRect(bounds,paint);paint.setShader(corner);canvas.drawRect(bounds,paint);paint.setShader(glow);canvas.drawRect(bounds,paint);}canvas.restore();
+      paint.setStyle(Paint.Style.STROKE);paint.setStrokeWidth(Math.max(1,radius/18));paint.setShader(line);canvas.drawRoundRect(bounds,radius,radius,paint);paint.setShader(null);paint.setStyle(Paint.Style.FILL);
     }
 
     @Override

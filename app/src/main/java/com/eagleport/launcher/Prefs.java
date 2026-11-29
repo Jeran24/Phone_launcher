@@ -66,6 +66,19 @@ final class Prefs {
     p.edit().putString(k, new JSONArray(v).toString()).apply();
   }
 
+  String backup() throws org.json.JSONException {
+    org.json.JSONObject values=new org.json.JSONObject();
+    for(java.util.Map.Entry<String,?> item:p.getAll().entrySet())if(!item.getKey().startsWith("update_")&&!item.getKey().equals("startup_pending"))values.put(item.getKey(),item.getValue());
+    return new org.json.JSONObject().put("applicationId","com.eagleport.launcher").put("schema",3).put("settings",values).toString(2);
+  }
+  void restore(String json) throws org.json.JSONException {
+    org.json.JSONObject root=new org.json.JSONObject(json);if(!"com.eagleport.launcher".equals(root.optString("applicationId")))throw new org.json.JSONException("Backup belongs to another application");
+    org.json.JSONObject values=root.getJSONObject("settings");SharedPreferences.Editor e=p.edit();
+    for(java.util.Iterator<String> it=values.keys();it.hasNext();){String key=it.next();if(key.length()>80||key.startsWith("update_")||key.equals("startup_pending")||key.equals("schema"))continue;Object value=values.get(key);if(value instanceof Boolean)e.putBoolean(key,(Boolean)value);else if(value instanceof Integer)e.putInt(key,(Integer)value);else if(value instanceof String)e.putString(key,(String)value);}
+    e.putInt("schema",2).apply();new PrefsHolder(this).migrate();
+  }
+  private static final class PrefsHolder {final Prefs prefs;PrefsHolder(Prefs p){prefs=p;}void migrate(){java.util.List<String> home=prefs.list("home_apps");if(home.size()>9){prefs.list("home_apps_archive",home);prefs.list("home_apps",home.subList(0,9));}prefs.put("performance",Compatibility.normalize(prefs.str("performance","auto")));prefs.put("schema",3);}}
+
   void safeMode() {
     p.edit()
         .putString("performance", "lite")

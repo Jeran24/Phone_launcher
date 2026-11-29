@@ -542,9 +542,9 @@ public final class MainActivity extends Activity {
 
   private void render(String next) {
     if (!alive) return;
-    if (search != null && search.hasFocus()) {
+    if (getCurrentFocus() instanceof EditText) {
       InputMethodManager ime = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-      ime.hideSoftInputFromWindow(search.getWindowToken(), 0);
+      ime.hideSoftInputFromWindow(getCurrentFocus().getWindowToken(), 0);
     }
     page = next;
     search = null;
@@ -869,6 +869,14 @@ public final class MainActivity extends Activity {
     return bar;
   }
 
+  private boolean weatherLoading;
+  private void refreshWeather(TextView label){
+    String coords=prefs.str("weather_coordinates","");if(coords.isEmpty()||weatherLoading)return;long checked=0;try{checked=Long.parseLong(prefs.str("weather_checked","0"));}catch(NumberFormatException ignored){}
+    if(System.currentTimeMillis()-checked<(profile.lite?120:60)*60*1000L)return;
+    weatherLoading=true;prefs.put("weather_checked",Long.toString(System.currentTimeMillis()));
+    worker.execute(()->{try{String[] parts=coords.split(",");double lat=Double.parseDouble(parts[0]),lon=Double.parseDouble(parts[1]);String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code";org.json.JSONObject result=new org.json.JSONObject(new String(UpdateRepository.request(url,262144),java.nio.charset.StandardCharsets.UTF_8)).getJSONObject("current");String value=result.getDouble("temperature_2m")+"°C · updated "+result.optString("time")+" · Open-Meteo";prefs.put("weather_reading",value);ui.post(()->{if(alive&&label.isAttachedToWindow())label.setText(value);});}catch(Exception ignored){}finally{weatherLoading=false;}});
+  }
+
   private void home() {
     LinearLayout content=vertical();content.setPadding(dp(18),dp(6),dp(18),0);
     body.addView(content,lp(-1,-1));
@@ -885,6 +893,9 @@ public final class MainActivity extends Activity {
       batteryText=title("",tiny?14:18);line.addView(batteryText,new LinearLayout.LayoutParams(0,-2,1));
       add(battery,line,-2);batteryBar=meter(0,0xff00edb2);add(battery,batteryBar,dp(6));
       battery.setOnClickListener(v->go("health"));battery.setContentDescription("Battery. Open Phone Status");
+    }
+    if(profile.feature("widgets") && prefs.bool("widget_weather",false)){
+      TextView weather=text(prefs.str("weather_reading","Weather unavailable · choose coordinates in Home Screen settings"),12,foreground);decorate(weather,18);weather.setPadding(dp(12),dp(6),dp(12),dp(6));add(content,weather,dp(42));refreshWeather(weather);
     }
     List<AppCatalog.Entry> selected=new ArrayList<>();
     for(String id:prefs.list("home_apps")){AppCatalog.Entry e=entry(id);if(e!=null && selected.size()<9)selected.add(e);}
@@ -1802,7 +1813,7 @@ public final class MainActivity extends Activity {
     action(
         l,
         "Welcome & Gesture Guide",
-        "Reopen the welcome experience and six visual gesture lessons",
+        "Reopen the current gesture lessons and setup",
         () -> {
           firstWelcome = false;
           welcomeStep = 0;
@@ -1936,6 +1947,9 @@ public final class MainActivity extends Activity {
     settingSlider(l,"Keyboard height","keyboard_height",180,340,240,false);
     settingToggle(l,"Keyboard vibration","Short key feedback","keyboard_vibration",false,false);
     section(l,"System & maintenance");
+    action(l,"Export settings backup","Settings and arrangements only; photo files stay on this phone",()->open(new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"EaglePort-settings.json"),210));
+    action(l,"Restore settings backup","Import an EaglePort JSON settings backup",()->open(new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("application/json").addCategory(Intent.CATEGORY_OPENABLE),211));
+
     settingToggle(l,"Automatic update checks","Startup, connectivity and Android-scheduled background checks","auto_updates",true,false);
     add(l,text(prefs.str("update_result","No update check recorded yet"),12,muted),-2);
     action(l,"Android navigation settings","System-wide navigation remains controlled by Android",()->{Intent system=new Intent("android.settings.GESTURE_SETTINGS");if(!Compatibility.resolves(this,system))system=new Intent(Settings.ACTION_SETTINGS);open(system);});
@@ -1946,6 +1960,8 @@ public final class MainActivity extends Activity {
     action(l,"Compare performance profiles","Qualitative tendencies, not benchmark promises",()->new AlertDialog.Builder(this).setTitle("Performance profiles").setMessage("Automatic: stable capability-based choices.\nMaximum Performance: minimal effects, smaller images/cache.\nBattery Saver: minimal animation and background work.\nBalanced: moderate glass and transitions.\nMaximum Visual Quality: supported blur, illuminated glass, larger images.\nCustom: your individual feature choices.\n\nActual RAM, speed and energy savings depend on measured workload.").setPositiveButton("Close",null).show());
     action(l,"Restore recommended performance","Preserve wallpaper, shortcuts and appearance",()->{prefs.put("performance","auto");applyLive();toast("Automatic Optimization selected");});
     section(l,"Home Screen");
+    settingToggle(l,"Weather widget","Optional network lookup for your manually selected coordinates","widget_weather",false,false);
+    action(l,"Weather location","Enter latitude,longitude; no device location permission",()->{EditText coordinates=new EditText(this);coordinates.setSingleLine(true);coordinates.setText(prefs.str("weather_coordinates",""));new AlertDialog.Builder(this).setTitle("Weather coordinates").setMessage("For example: latitude,longitude. Only the chosen coordinates are sent to Open-Meteo when the widget is enabled.").setView(coordinates).setNegativeButton("Cancel",null).setPositiveButton("Save",(d,w)->{try{String[] parts=coordinates.getText().toString().split(",");double lat=Double.parseDouble(parts[0].trim()),lon=Double.parseDouble(parts[1].trim());if(parts.length!=2||Math.abs(lat)>90||Math.abs(lon)>180)throw new IllegalArgumentException();prefs.put("weather_coordinates",lat+","+lon);prefs.put("weather_checked","0");}catch(Exception e){toast("Use valid latitude,longitude coordinates");}}).show();});
     settingToggle(l,"Clock and date","Home widget","widget_clock",true,false);
     settingToggle(l,"Battery widget","Home widget","widget_battery",true,false);
     choice(l,"Home layout","home_layout",new String[]{"grid","honey"},new String[]{"Grid","Honeycomb"},false);
@@ -2207,6 +2223,14 @@ public final class MainActivity extends Activity {
   @Override
   protected void onActivityResult(int request, int result, Intent data) {
     super.onActivityResult(request, result, data);
+    if((request==210||request==211)&&result==RESULT_OK&&data!=null&&data.getData()!=null){
+      Uri uri=data.getData();worker.execute(()->{try{
+        if(request==210){try(java.io.OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new java.io.IOException("No output stream");out.write(prefs.backup().getBytes(java.nio.charset.StandardCharsets.UTF_8));}}
+        else {try(java.io.InputStream in=getContentResolver().openInputStream(uri);java.io.ByteArrayOutputStream out=new java.io.ByteArrayOutputStream()){if(in==null)throw new java.io.IOException("No input stream");byte[] b=new byte[4096];int n;while((n=in.read(b))!=-1){out.write(b,0,n);if(out.size()>1024*1024)throw new java.io.IOException("Backup too large");}prefs.restore(out.toString("UTF-8"));if(!new java.io.File(getFilesDir(),"wallpaper-v1.webp").exists())prefs.put("custom_wall",false);}}
+        ui.post(()->{if(alive){toast(request==210?"Settings exported":"Settings restored");if(request==211)redraw();}});
+      }catch(Exception e){ui.post(()->{if(alive)toast("Backup operation failed: "+e.getMessage());});}});return;
+    }
+
     if (request == WALL_PICK && result == RESULT_OK && data != null && data.getData() != null) {
       Uri uri = data.getData();
       worker.execute(
@@ -2319,14 +2343,15 @@ public final class MainActivity extends Activity {
         add(intro, new GestureDiagram(this, "↑", false, accent), dp(150));
         break;
       case 1:
-        heading(l, "FIND YOUR WAY", "Six simple gestures");
+        heading(l, "FIND YOUR WAY", "Your launcher gestures");
+        add(l,text("Swipe down from the top for Control Center. Phone Status leads to Launcher Settings. Swipe right on Phone Status, Settings or Notifications to go Back.",14,muted),-2);
         String[] directions = {"←", "→", "↑", "↑", "↑", "↑"};
         String[] titles = {
-          "Phone Status", "Control Center", "App Library", "Go Back", "Go Home", "Recent Apps"
+          "Phone Status", "Notifications", "App Library", "Go Back", "Go Home", "Recent Apps"
         };
         String[] captions = {
-          "Swipe left on a launcher page",
-          "Swipe right from any launcher page",
+          "Swipe left on Home",
+          "Swipe right on Home",
           "Swipe up on Home",
           "Swipe up from bottom-left",
           "Swipe up from bottom-center",
@@ -2491,7 +2516,7 @@ public final class MainActivity extends Activity {
         "Reload applications",
         "Refresh installed apps without deleting preferences",
         () -> {
-          scanApps();
+          loaded=false;scanApps();
           toast("Refreshing installed applications");
         });
     action(
@@ -2538,6 +2563,8 @@ public final class MainActivity extends Activity {
             () -> open(new Intent(Settings.ACTION_SECURITY_SETTINGS))),
         -2);
   }
+
+  private void open(Intent intent,int request){try{startActivityForResult(intent,request);}catch(RuntimeException e){toast("Android cannot open this document action");}}
 
   private void open(Intent intent) {
     try {
