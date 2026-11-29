@@ -7,7 +7,8 @@ OUT.mkdir(parents=True,exist_ok=True)
 PACKAGE='com.eagleport.launcher'
 results=[]
 def adb(*args, check=True):
-    return subprocess.run(['adb',*map(str,args)],check=check,stdout=subprocess.PIPE,stderr=subprocess.PIPE).stdout
+    timeout=45 if len(args)>1 and args[0]=='shell' and 'uiautomator' in str(args[1]) else 120
+    return subprocess.run(['adb',*map(str,args)],check=check,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout).stdout
 
 def shell(*args):return adb('shell',shlex.join(map(str,args))).decode(errors='replace')
 def screen(name):
