@@ -119,6 +119,11 @@ public final class MainActivity extends Activity {
     } else if (firstWelcome) navigation.go("welcome");
     else if (interruptedStartup) navigation.go("recovery");
     render(navigation.current());
+    UpdateJob.schedule(this);
+    automaticUpdates();
+    ConnectivityManager updateConnectivity=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+    updateNetwork=new ConnectivityManager.NetworkCallback(){@Override public void onAvailable(Network network){ui.post(()->{if(alive)automaticUpdates();});}};
+    if(updateConnectivity!=null)try{updateConnectivity.registerDefaultNetworkCallback(updateNetwork);}catch(RuntimeException ignored){}
     worker.execute(
         () -> {
           Bitmap image =
@@ -174,6 +179,7 @@ public final class MainActivity extends Activity {
   protected void onDestroy() {
     alive = false;
     ui.removeCallbacksAndMessages(null);
+    if(updateNetwork!=null)try{((ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE)).unregisterNetworkCallback(updateNetwork);}catch(RuntimeException ignored){}
     catalog.close();
     worker.shutdownNow();
     super.onDestroy();
@@ -1439,8 +1445,9 @@ public final class MainActivity extends Activity {
     livePreview=new PopupWindow(previewContent,Math.max(dp(200),body.getWidth()-dp(24)),height,false);livePreview.setTouchable(false);livePreview.setClippingEnabled(true);livePreview.showAtLocation(root,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,Math.max(root.getPaddingTop(),top));fillPreview();
   }
   private boolean isAncestor(View parent,View child){for(View v=child;v!=null;){if(v==parent)return true;android.view.ViewParent p=v.getParent();v=p instanceof View?(View)p:null;}return false;}
+  private void untrack(View v){surfaces.remove(v);if(v instanceof TextView)tones.remove((TextView)v);if(v instanceof ViewGroup)for(int i=0;i<((ViewGroup)v).getChildCount();i++)untrack(((ViewGroup)v).getChildAt(i));}
   private void fillPreview(){
-    if(previewContent==null)return;previewContent.removeAllViews();add(previewContent,title(activePreviewKey+" · live preview",14),dp(30));
+    if(previewContent==null)return;for(int i=0;i<previewContent.getChildCount();i++)untrack(previewContent.getChildAt(i));previewContent.removeAllViews();add(previewContent,title(activePreviewKey+" · live preview",14),dp(30));
     String where=activePreviewKey.toLowerCase(Locale.ROOT).contains("dock")?"dock":activePreviewKey.toLowerCase(Locale.ROOT).contains("library")?"library":"home";
     if(activePreviewKey.startsWith("Control")){LinearLayout row=horizontal();for(int icon:new int[]{R.drawable.ic_wifi,R.drawable.ic_bluetooth,R.drawable.ic_mobile}){ImageView image=new ImageView(this);image.setImageResource(icon);image.setImageTintList(ColorStateList.valueOf(accent));image.setPadding(dp(8),dp(8),dp(8),dp(8));decorate(image,16);row.addView(image,lp(dp(prefs.num("control_icon",38)+24),dp(prefs.num("control_icon",38)+24)));gap(row,prefs.num("control_spacing",8));}add(previewContent,row,-2);return;}
     if(activePreviewKey.toLowerCase(Locale.ROOT).contains("opacity")||activePreviewKey.toLowerCase(Locale.ROOT).contains("glass")){TextView panel=title("Your wallpaper and glass appearance",18);decorate(panel,22);add(previewContent,panel,dp(100));applyLive();return;}
@@ -1448,7 +1455,7 @@ public final class MainActivity extends Activity {
     List<AppCatalog.Entry> apps=new ArrayList<>();for(String id:prefs.list(where.equals("dock")?"dock_apps":"home_apps")){AppCatalog.Entry e=entry(id);if(e!=null)apps.add(e);}if(apps.isEmpty())apps.addAll(entries.subList(0,Math.min(6,entries.size())));
     for(AppCatalog.Entry e:apps.subList(0,Math.min(9,apps.size())))grid.addView(appIcon(e,where,false));previewContent.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
   }
-  private void endPreview(){if(livePreview!=null)livePreview.dismiss();livePreview=null;previewContent=null;for(Map.Entry<View,Float> e:previewAlphas.entrySet())e.getKey().setAlpha(e.getValue());previewAlphas.clear();}
+  private void endPreview(){if(previewContent!=null)untrack(previewContent);if(livePreview!=null)livePreview.dismiss();livePreview=null;previewContent=null;for(Map.Entry<View,Float> e:previewAlphas.entrySet())e.getKey().setAlpha(e.getValue());previewAlphas.clear();}
 
   private void mediaCard(LinearLayout parent) {
     LinearLayout c = card(parent);
@@ -1928,6 +1935,10 @@ public final class MainActivity extends Activity {
     action(l,"Select keyboard","Choose any enabled Android keyboard",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
     settingSlider(l,"Keyboard height","keyboard_height",180,340,240,false);
     settingToggle(l,"Keyboard vibration","Short key feedback","keyboard_vibration",false,false);
+    section(l,"System & maintenance");
+    settingToggle(l,"Automatic update checks","Startup, connectivity and Android-scheduled background checks","auto_updates",true,false);
+    add(l,text(prefs.str("update_result","No update check recorded yet"),12,muted),-2);
+    action(l,"Android navigation settings","System-wide navigation remains controlled by Android",()->{Intent system=new Intent("android.settings.GESTURE_SETTINGS");if(!Compatibility.resolves(this,system))system=new Intent(Settings.ACTION_SETTINGS);open(system);});
     section(l,"Performance dashboard");
     add(l,text("Selected: "+profile.selected+" · effective: "+profile.label()+"\nCache: "+profile.cacheKb()+" KiB · wallpaper edge: "+profile.wallpaperEdge()+"px\nBlur supported: "+profile.device.blur+" · low RAM: "+profile.device.lowRam+"\nSafety reductions are temporary; your chosen preferences stay saved.",14,muted),-2);
     settingSlider(l,"Icon cache (KiB)","cache_kb",512,16384,4096,true);
@@ -1968,7 +1979,7 @@ public final class MainActivity extends Activity {
         || (category.equals("Updates and System")||category.equals("Notifications")||category.equals("Help and About"))&&group.equals("SYSTEM & MAINTENANCE");
       if(!keep)remove.add(v);
     }
-    for(View v:remove)l.removeView(v);
+    for(View v:remove){untrack(v);l.removeView(v);}
     TextView categoryTitle=title(category,23);l.addView(categoryTitle,0,lp(-1,dp(54)));
     if(!settingsFocus.isEmpty()){
       String query=settingsFocus;settingsFocus="";
@@ -2010,6 +2021,7 @@ public final class MainActivity extends Activity {
             bottom();
             applyInsets();
           }
+          if(key.equals("auto_updates"))UpdateJob.schedule(this);
           if (key.equals("feature_notifications")) {
             if (!checked) {
               NotificationBridge.release();
@@ -2245,55 +2257,27 @@ public final class MainActivity extends Activity {
     }
   }
 
+  private android.net.ConnectivityManager.NetworkCallback updateNetwork;
+  private void automaticUpdates(){
+    if(!prefs.bool("auto_updates",true))return;
+    long last=0;try{last=Long.parseLong(prefs.str("update_checked","0"));}catch(NumberFormatException ignored){}
+    if(System.currentTimeMillis()-last<6*60*60*1000L)return;
+    prefs.put("update_checked",Long.toString(System.currentTimeMillis()));
+    worker.execute(()->{try{String result=UpdateRepository.check(getApplicationContext(),null);prefs.put("update_result",result);ui.post(()->{if(alive&&resumed&&prefs.bool("update_installable",false))toast("A compatible EaglePort update is ready in Updates and System");});}catch(Exception e){prefs.put("update_result","Update check unavailable: "+e.getMessage());}});
+  }
   private void checkUpdates() {
-    ProgressDialog progress =
-        ProgressDialog.show(
-            this, "Checking official releases", "Connecting to GitHub…", true, false);
-    String installed = installedVersion();
-    worker.execute(
-        () -> {
-          UpdateChecker.Release release = null;
-          String error = null;
-          try {
-            release = UpdateChecker.latest();
-          } catch (java.io.IOException e) {
-            error = e.getMessage();
-          }
-          UpdateChecker.Release found = release;
-          String failed = error;
-          ui.post(
-              () -> {
-                if (!alive) return;
-                progress.dismiss();
-                String message =
-                    failed != null
-                        ? "Unable to check releases: " + failed
-                        : found == null
-                            ? "No published release is available yet."
-                            : "Installed: "
-                                + installed
-                                + "\nAvailable: "
-                                + found.version
-                                + "\n"
-                                + (UpdateChecker.newer(found.version, installed)
-                                    ? "An update is available."
-                                    : "No newer stable version was detected.")
-                                + "\n\n"
-                                + found.notes;
-                new AlertDialog.Builder(this)
-                    .setTitle("EaglePort updates")
-                    .setMessage(message)
-                    .setNegativeButton("Close", null)
-                    .setPositiveButton(
-                        "Official releases",
-                        (d, w) ->
-                            open(
-                                new Intent(
-                                    Intent.ACTION_VIEW,
-                                    Uri.parse(found == null ? UpdateChecker.RELEASES : found.url))))
-                    .show();
-              });
-        });
+    ProgressDialog progress=new ProgressDialog(this);progress.setTitle("Official APK update");progress.setMessage("Checking repository distribution and APK compatibility…");progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);progress.setMax(100);progress.setCancelable(false);progress.show();
+    worker.execute(()->{
+      String result;try{result=UpdateRepository.check(getApplicationContext(),value->ui.post(()->{if(alive)progress.setProgress(value);}));}catch(Exception e){result="Update check failed: "+e.getMessage();prefs.put("update_installable",false);}
+      final String message=result;prefs.put("update_result",result);prefs.put("update_checked",Long.toString(System.currentTimeMillis()));
+      ui.post(()->{if(!alive)return;progress.dismiss();AlertDialog.Builder dialog=new AlertDialog.Builder(this).setTitle("EaglePort updates").setMessage(message+"\n\nDistribution: official repository APK. No separate release notes are published.").setNegativeButton("Close",null).setNeutralButton("Official repository",(d,w)->open(new Intent(Intent.ACTION_VIEW,Uri.parse(UpdateRepository.PAGE))));if(prefs.bool("update_installable",false))dialog.setPositiveButton("Install update",(d,w)->installUpdate());dialog.show();});
+    });
+  }
+  private void installUpdate(){
+    if(!getPackageManager().canRequestPackageInstalls()){open(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));toast("Allow this source in Android, then return and check the update again");return;}
+    try{String status=UpdateRepository.inspect(this,new java.io.File(getCacheDir(),"official-update.apk"));if(!prefs.bool("update_installable",false)){toast(status);return;}
+      open(new Intent(Intent.ACTION_VIEW).setDataAndType(Uri.parse("content://"+getPackageName()+".updates/official-update.apk"),"application/vnd.android.package-archive").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+    }catch(Exception e){toast("Update validation failed: "+e.getMessage());}
   }
 
   private void welcome() {
