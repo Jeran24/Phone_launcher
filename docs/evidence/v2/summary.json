@@ -146,5 +146,32 @@
         ]
       }
     ]
+  },
+  "provided_apk": {
+    "source": "1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a",
+    "version_name": "2.0.1_Pro",
+    "version_code": 20101,
+    "package": "com.eagleport.launcher",
+    "bytes": 126914,
+    "sha256": "170d9f36ab416018816deec356effa9480ad7806bec5678e30cbaf815b058a14",
+    "signing": "debug; incompatible with published signing identity"
+  },
+  "latest_manual_coverage": {
+    "run": 46253143701,
+    "source": "adc07f3",
+    "passing_apis": [
+      26,
+      28,
+      29,
+      30,
+      31,
+      33,
+      34,
+      35
+    ],
+    "pending_apis": [
+      36
+    ],
+    "reason": "software IME not shown in API36 emulator; focused fixture correction awaiting manual verification"
   }
 }

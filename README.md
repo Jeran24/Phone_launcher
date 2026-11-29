@@ -5,8 +5,9 @@ Application ID: `com.eagleport.launcher`. No WebView; includes an optional offli
 
 ## Build and download
 
-GitHub Actions builds development branches and pull requests with **Java 17,
-Gradle 8.9, Android SDK 35, Build Tools 35.0.0**. Download the
+GitHub Actions uses **manual workflow dispatch**, with **Java 17, Gradle 8.9,
+Android SDK 35, Build Tools 35.0.0**. Open Android build and checks in Actions,
+select Run workflow and choose `codex/v2.0.1-pro-redesign`. Download the
 `EaglePort-v2.0.1-Pro-debug` artifact from a successful [Actions run](https://github.com/Jeran24/phone_launcher/actions).
 The artifact contains `app-debug.apk`. The emulator job uploads actual Android
 screenshots, UI assertions, logcat, memory and frame statistics separately.
@@ -39,7 +40,7 @@ stable signing key. CI debug signing keys are ephemeral and cannot guarantee
 updates between different Actions runs. Do not uninstall an existing installation
 to work around a signature mismatch if you need to retain its settings.
 
-## Six gestures
+## Launcher gestures
 
 | Gesture inside EaglePort | Action |
 | --- | --- |
@@ -86,7 +87,7 @@ Updates inspect the actual official repository APK rather than GitHub Releases.
   opacity/rim intensity, photo wallpaper, opacity, fit/crop and tint.
 - Settings switches, sliders and colors update in place; preferences and scroll
   position survive navigation and compatible signed updates.
-- Eight welcome steps, six illustrated gesture lessons and both developers' names.
+- Eight welcome steps and illustrated gesture lessons and both developers' names.
 - Real battery/charging/temperature/health, RAM, storage, Android and device model.
 - Supported Android connectivity/settings panels, media volume, launcher-window
   brightness and available media session transport controls.
@@ -114,7 +115,7 @@ hardware statistics or live task screenshots are supplied.
 
 See [work.txt](work.txt) for milestone evidence, limitations and remaining risks,
 [validation](docs/validation.md) for test results and reference comparison, and
-the [native screenshot gallery](docs/screenshots/README.md).
+the [native screenshot gallery](docs/screenshots/v2/README.md).
 The earlier v1.1 APK and both emulator jobs passed in [Actions run 46179584996](https://github.com/Jeran24/Phone_launcher/actions/runs/46179584996)
 (source `b48fcb3`): 10 unit tests, 30 API26 assertions and 37 API35 assertions.
 Lint has zero errors and 15 advisories; physical-device performance remains to be profiled.

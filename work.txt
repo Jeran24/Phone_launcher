@@ -401,3 +401,14 @@ API26's1024MiB request was increased by emulator to1536MiB; this is not a true
 1GiB test. Maximum Performance process PSS22.8MiB in its scripted workload,
 not a guaranteed minimum RAM requirement. All limits and30-task statuses are
 in docs/redesign-v2.0.1.md. Separate ocean wallpaper not supplied, as user confirmed.
+
+Manual follow-up46253143701 (adc07f3): build/unit/lint and complete flows on
+API26/28/29/30/31/33/34/35 passed. API36 software input stayed hidden despite
+focus. Fixture6ca9d7a enables software IME with emulator hardware input and waits
+for the view. CI4ba4239 allows focused API selection; b8188cb queues manual runs
+without cancelling active ones. Original manual-only preference preserved.
+Final API36 check awaits the user-started run URL, which is not yet visible in
+the repository run list. No Android16 success is claimed.
+Provided debug APK remains verified build1d6b1bf from46251807190; later application
+source is unchanged. Signing/package records are in docs/evidence/v2/distribution.
+README now points to v2 screenshots and explains manual workflow dispatch.

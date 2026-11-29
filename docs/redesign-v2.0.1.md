@@ -6,6 +6,15 @@ preference file and private wallpaper path. Version code is 20101; target/compil
 SDK35 and Build Tools35 remain pinned. The user confirmed Phone_launcher as the
 correct source repository; the PDF's phone4launcher name was outdated.
 
+## Current acceptance status
+
+Native build,11 unit tests and Android lint (zero errors,27 warnings) passed.
+Full flows passed on APIs26/28/29/30/31/33/34/35 in the manual follow-up. API36
+software-keyboard verification remains pending. This is a development update,
+not full acceptance of every PDF requirement: the task matrix below records
+remaining partial, untested and platform-limited work. A true1GB physical-device
+test and a compatible production signing identity remain unavailable.
+
 ## Changes and root causes
 
 - Home previously paged and scrolled. A measured LauncherGrid now constrains
@@ -143,7 +152,7 @@ The specification is broader than a cosmetic patch. Partial/untested rows above
 are not represented as fully completed. Production certification requires the
 missing original assets/signing identity and further physical-device coverage.
 
-## Verified build and current run results
+## Verified build and run46251807190 results
 
 Runtime source `1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a`,
 [Actions run46251807190](https://github.com/Jeran24/Phone_launcher/actions/runs/46251807190).
@@ -220,3 +229,35 @@ and rendered33 versus133 frames. This supports reduced optional rendering work,
 not universal performance or battery guarantees. Substantial frame deadline
 misses remain. Physical1GB phones, sustained battery/thermal behavior, peak RAM,
 large-font/nine-app combinations and large catalogs still need controlled tests.
+
+## Review and workspace
+
+Source branch: `codex/v2.0.1-pro-redesign`. Meaningful commits separate layout,
+gestures/settings, keyboard/color/previews, update validation, rendering work,
+test fixes, CI controls and measured evidence. The latest `main` ancestry was
+merged without overwriting its manual-only workflow setting.
+[Review the comparison](https://github.com/Jeran24/Phone_launcher/compare/main...codex/v2.0.1-pro-redesign?expand=1).
+No production release or new PR has been published. The shared main checkout
+was left intact; the implementation/evidence worktree is `phone_launcher_v2_review`.
+
+Manual CI now offers all API levels or a single API, and queues new manual runs
+instead of cancelling an active verification. The API36 fixture explicitly asks
+Android to show software input alongside emulator hardware input, waits for the
+input view, and captures InputMethodManager state. Normal application behavior
+still respects the user's Android keyboard selection/preferences.
+
+## Manual verification follow-up
+
+[Manual run46253143701](https://github.com/Jeran24/Phone_launcher/actions/runs/46253143701),
+source `adc07f3`, passed build/unit/lint and the complete API26/28/29/30/31/33/34/35
+flows. Application source is unchanged from `1d6b1bf`; subsequent commits change
+tests, CI and documentation only. API36 reached the keyboard setup but software
+input was not visible despite a focused field. The fixture now requests software
+input alongside emulator hardware input and waits for the input view. The focused
+API36 verification is pending the user-started manual run. This is not recorded
+as a passed Android16 result.
+
+The provided debug APK remains the exact checked build from run46251807190; its
+checksum above is verified. [Signing/package inspection records](evidence/v2/distribution)
+are retained. No private keystore is included. The latest manual run provides
+additional compatibility coverage for identical application code.
