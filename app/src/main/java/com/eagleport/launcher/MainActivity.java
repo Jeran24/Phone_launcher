@@ -660,6 +660,7 @@ public final class MainActivity extends Activity {
 
   private void render(String next) {
     if (!alive) return;
+    clearIncomingPage();
     if (getCurrentFocus() instanceof EditText) {
       InputMethodManager ime = (InputMethodManager) getSystemService(
         INPUT_METHOD_SERVICE
@@ -678,6 +679,7 @@ public final class MainActivity extends Activity {
     notificationList = null;
     wallpaperPreview = null;
     profileInformation = null;
+    keyboardVisible = false;
     try {
       surfaces.clear();
       tones.clear();
@@ -839,6 +841,8 @@ public final class MainActivity extends Activity {
   }
 
   private void applyInsets() {
+    final LinearLayout insetRoot = root,
+      insetNav = nav;
     if (Build.VERSION.SDK_INT >= 30) {
       getWindow().setStatusBarColor(Color.TRANSPARENT);
       getWindow().setNavigationBarColor(Color.TRANSPARENT);
@@ -858,7 +862,8 @@ public final class MainActivity extends Activity {
           lightBars
         );
       }
-      root.setOnApplyWindowInsetsListener((v, insets) -> {
+      insetRoot.setOnApplyWindowInsetsListener((v, insets) -> {
+        if (root != insetRoot || nav != insetNav) return insets;
         android.graphics.Insets bars = insets.getInsetsIgnoringVisibility(
           WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
         );
@@ -868,16 +873,16 @@ public final class MainActivity extends Activity {
             WindowInsets.Type.mandatorySystemGestures()
         );
         keyboardVisible = insets.isVisible(WindowInsets.Type.ime());
-        root.setPadding(
+        insetRoot.setPadding(
           bars.left,
           bars.top,
           bars.right,
           Math.max(Math.max(bars.bottom, gestures.bottom), ime.bottom)
         );
-        nav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
+        insetNav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
         return insets;
       });
-      root.requestApplyInsets();
+      insetRoot.requestApplyInsets();
     } else {
       root.setFitsSystemWindows(true);
       getWindow().setStatusBarColor(base);
@@ -893,10 +898,10 @@ public final class MainActivity extends Activity {
       if (root.getTag() == null) {
         root.setTag("legacy_insets");
         legacyVisibleHeight = 0;
-        root.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
-          if (root == null) return;
+        insetRoot.getViewTreeObserver().addOnGlobalLayoutListener(() -> {
+          if (root != insetRoot || nav != insetNav) return;
           Rect frame = new Rect();
-          root.getWindowVisibleDisplayFrame(frame);
+          insetRoot.getWindowVisibleDisplayFrame(frame);
           boolean editingInput = getCurrentFocus() instanceof EditText;
           if (!editingInput) legacyVisibleHeight = Math.max(
             legacyVisibleHeight,
@@ -904,7 +909,7 @@ public final class MainActivity extends Activity {
           );
           keyboardVisible =
             editingInput && legacyVisibleHeight - frame.height() > dp(150);
-          nav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
+          insetNav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
         });
       }
     }
