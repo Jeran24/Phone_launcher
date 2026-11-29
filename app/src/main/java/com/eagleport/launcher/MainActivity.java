@@ -43,7 +43,8 @@ public final class MainActivity extends Activity {
   private int legacyVisibleHeight;
   private int homeIconLimit=112;
   private String settingsCategory="", settingsFocus="";
-  private final Runnable clearLibrarySearch=()->{if(search!=null && page.equals("library")){search.setText(""); libraryGrid.setSelection(0);}};
+  private final Runnable clearLibrarySearch=this::clearLibrary;
+  private void clearLibrary(){ui.removeCallbacks(clearLibrarySearch);libraryQuery="";libraryPosition=0;if(search!=null&&page.equals("library")){search.setText("");if(libraryGrid!=null)libraryGrid.setSelection(0);}}
   private View wallpaperPreview;
   private LinearLayout root, body, nav, notificationList;
   private ScrollView pageScroll;
@@ -168,6 +169,7 @@ public final class MainActivity extends Activity {
   @Override
   protected void onPause() {
     endPreview();
+    if(page.equals("library"))clearLibrary();
     resumed = false;
     unregisterReceiver(deviceReceiver);
     unregisterReceiver(packageReceiver);
@@ -757,6 +759,7 @@ public final class MainActivity extends Activity {
     }
     if (page.equals("home")) return;
     rememberPosition();
+    if(page.equals("library"))clearLibrary();
     render(navigation.back());
   }
 
