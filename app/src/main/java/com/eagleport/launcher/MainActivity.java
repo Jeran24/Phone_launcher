@@ -282,14 +282,19 @@ public final class MainActivity extends Activity {
           toast("Unable to read installed apps");
           return;
         }
-        boolean changed =
-          !loaded || !signature(entries).equals(signature(found));
+        boolean changed = !signature(entries).equals(signature(found));
         entries = found;
         loaded = true;
         seed();
-        if (
-          changed &&
-          (page.equals("home") || page.equals("library") || page.equals("edit"))
+        if (changed && page.equals("library") && libraryAdapter != null) {
+          int position =
+            libraryGrid == null ? 0 : libraryGrid.getFirstVisiblePosition();
+          filterApps(libraryQuery);
+          if (position > 0 && libraryGrid != null) libraryGrid.setSelection(
+            position
+          );
+        } else if (
+          changed && (page.equals("home") || page.equals("edit"))
         ) redraw();
       });
     });
