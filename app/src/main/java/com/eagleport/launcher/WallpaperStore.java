@@ -10,6 +10,7 @@ import android.util.AtomicFile;
 import java.io.*;
 
 final class WallpaperStore {
+
   private final Context context;
   private final AtomicFile file;
 
@@ -30,7 +31,10 @@ final class WallpaperStore {
         BitmapFactory.decodeStream(s, null, o);
       }
       o.inSampleSize = 1;
-      while (Math.max(o.outWidth / o.inSampleSize, o.outHeight / o.inSampleSize) > edge)
+      while (
+          Math.max(o.outWidth / o.inSampleSize, o.outHeight / o.inSampleSize) >
+          edge
+        )
         o.inSampleSize *= 2;
       o.inJustDecodeBounds = false;
       try (InputStream s = file.openRead()) {
@@ -47,9 +51,12 @@ final class WallpaperStore {
     try (InputStream s = context.getContentResolver().openInputStream(uri)) {
       BitmapFactory.decodeStream(s, null, o);
     }
-    if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException("Not a supported image");
+    if (o.outWidth <= 0 || o.outHeight <= 0) throw new IOException(
+      "Not a supported image"
+    );
     int sample = 1;
-    while (Math.max(o.outWidth / sample, o.outHeight / sample) > 1920) sample *= 2;
+    while (Math.max(o.outWidth / sample, o.outHeight / sample) > 1920)
+      sample *= 2;
     o.inSampleSize = sample;
     o.inJustDecodeBounds = false;
     o.inPreferredConfig = Bitmap.Config.ARGB_8888;
@@ -62,9 +69,10 @@ final class WallpaperStore {
     Matrix orientation = new Matrix();
     try (InputStream s = context.getContentResolver().openInputStream(uri)) {
       if (s != null) {
-        int value =
-            new ExifInterface(s)
-                .getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL);
+        int value = new ExifInterface(s).getAttributeInt(
+          ExifInterface.TAG_ORIENTATION,
+          ExifInterface.ORIENTATION_NORMAL
+        );
         switch (value) {
           case ExifInterface.ORIENTATION_FLIP_HORIZONTAL:
             orientation.setScale(-1, 1);
@@ -97,26 +105,36 @@ final class WallpaperStore {
       // Formats without EXIF keep the decoder's pixel orientation.
     }
     if (!orientation.isIdentity()) {
-      Bitmap rotated =
-          Bitmap.createBitmap(
-              original, 0, 0, original.getWidth(), original.getHeight(), orientation, true);
+      Bitmap rotated = Bitmap.createBitmap(
+        original,
+        0,
+        0,
+        original.getWidth(),
+        original.getHeight(),
+        orientation,
+        true
+      );
       if (rotated != original) {
         original.recycle();
         original = rotated;
       }
     }
-    float scale = Math.min(1f, Math.min(1920f / original.getWidth(), 1920f / original.getHeight()));
-    Bitmap resized =
-        Bitmap.createScaledBitmap(
-            original,
-            Math.max(1, Math.round(original.getWidth() * scale)),
-            Math.max(1, Math.round(original.getHeight() * scale)),
-            true);
+    float scale = Math.min(
+      1f,
+      Math.min(1920f / original.getWidth(), 1920f / original.getHeight())
+    );
+    Bitmap resized = Bitmap.createScaledBitmap(
+      original,
+      Math.max(1, Math.round(original.getWidth() * scale)),
+      Math.max(1, Math.round(original.getHeight() * scale)),
+      true
+    );
     FileOutputStream out = null;
     try {
       out = file.startWrite();
-      if (!resized.compress(Bitmap.CompressFormat.WEBP, 85, out))
-        throw new IOException("Image could not be saved");
+      if (
+        !resized.compress(Bitmap.CompressFormat.WEBP, 85, out)
+      ) throw new IOException("Image could not be saved");
       file.finishWrite(out);
     } catch (IOException | RuntimeException | OutOfMemoryError e) {
       if (out != null) file.failWrite(out);

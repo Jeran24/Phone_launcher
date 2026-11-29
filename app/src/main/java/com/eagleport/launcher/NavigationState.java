@@ -5,6 +5,7 @@ import java.util.List;
 
 /** Page history, separate from Android task history. Redraws never push pages. */
 final class NavigationState {
+
   private final List<String> history = new ArrayList<>();
   private String page = "home";
 

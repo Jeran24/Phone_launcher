@@ -10,6 +10,7 @@ import java.util.concurrent.CopyOnWriteArraySet;
 
 /** Android owns notification contents. Nothing is written to disk or sent off-device. */
 public final class NotificationBridge extends NotificationListenerService {
+
   interface Observer {
     void changed();
   }
@@ -30,17 +31,19 @@ public final class NotificationBridge extends NotificationListenerService {
   }
 
   static boolean granted(Context c) {
-    NotificationManager manager =
-        (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+    NotificationManager manager = (NotificationManager) c.getSystemService(
+      Context.NOTIFICATION_SERVICE
+    );
     ComponentName own = new ComponentName(c, NotificationBridge.class);
-    if (android.os.Build.VERSION.SDK_INT >= 27)
-      return manager != null && manager.isNotificationListenerAccessGranted(own);
-    String listeners =
-        android.provider.Settings.Secure.getString(
-            c.getContentResolver(), "enabled_notification_listeners");
-    if (listeners != null)
-      for (String value : listeners.split(":"))
-        if (own.equals(ComponentName.unflattenFromString(value))) return true;
+    if (android.os.Build.VERSION.SDK_INT >= 27) return (
+      manager != null && manager.isNotificationListenerAccessGranted(own)
+    );
+    String listeners = android.provider.Settings.Secure.getString(
+      c.getContentResolver(),
+      "enabled_notification_listeners"
+    );
+    if (listeners != null) for (String value : listeners.split(":"))
+      if (own.equals(ComponentName.unflattenFromString(value))) return true;
     return false;
   }
 
@@ -64,11 +67,9 @@ public final class NotificationBridge extends NotificationListenerService {
 
   static void dismiss(String key) {
     NotificationBridge service = connected;
-    if (service != null)
-      try {
-        service.cancelNotification(key);
-      } catch (SecurityException ignored) {
-      }
+    if (service != null) try {
+      service.cancelNotification(key);
+    } catch (SecurityException ignored) {}
   }
 
   static void release() {
