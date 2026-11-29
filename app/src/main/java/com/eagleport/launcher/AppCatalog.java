@@ -75,7 +75,9 @@ final class AppCatalog {
             try {
               Drawable drawable = entry.info.loadIcon(pm);
               b = Bitmap.createBitmap(144, 144, Bitmap.Config.ARGB_8888);
-              drawable.setBounds(0, 0, 144, 144);
+              int w=Math.max(1,drawable.getIntrinsicWidth()),h=Math.max(1,drawable.getIntrinsicHeight());
+              float scale=144f/Math.max(w,h);int dw=Math.round(w*scale),dh=Math.round(h*scale);
+              drawable.setBounds((144-dw)/2,(144-dh)/2,(144+dw)/2,(144+dh)/2);
               drawable.draw(new Canvas(b));
               icons.put(entry.id, b);
             } catch (RuntimeException | OutOfMemoryError ignored) {

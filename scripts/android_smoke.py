@@ -194,6 +194,28 @@ def main():
         assert saved_preference('performance')==value
         current=label
     results.append({'assertion':'six performance profiles persist','result':'pass'})
+    # Equal scripted workloads, with reset frame counters for each selected mode.
+    # Kept on the newest and low-RAM emulators to avoid redundant CI profiling.
+    profile_metrics=[]
+    if int(shell('getprop','ro.build.version.sdk')) in (26,35):
+        for label,value in [('Maximum Performance','performance'),('Battery Saver','battery'),('Balanced','balanced'),('Maximum Visual Quality','quality'),('Custom','custom'),('Automatic Optimization','auto')]:
+            tap(current,True,True);tap(label);time.sleep(.5);current=label
+            shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(1.5)
+            shell('am','force-stop',PACKAGE)
+            cold=shell('am','start','-W','-n',PACKAGE+'/.MainActivity');time.sleep(1.6)
+            warm=shell('am','start','-W','-n',PACKAGE+'/.MainActivity');time.sleep(.3)
+            shell('dumpsys','gfxinfo',PACKAGE,'reset')
+            for repeat in range(3):
+                swipe(420,410,70,410);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
+                swipe(80,410,420,410);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
+                swipe(240,45,240,240);shell('input','keyevent','KEYCODE_BACK');time.sleep(.2)
+            (OUT/f'profile-{value}-startup.txt').write_text('COLD\n'+cold+'\nWARM\n'+warm)
+            (OUT/f'profile-{value}-frames.txt').write_text(shell('dumpsys','gfxinfo',PACKAGE))
+            (OUT/f'profile-{value}-memory.txt').write_text(shell('dumpsys','meminfo',PACKAGE))
+            (OUT/f'profile-{value}-cpu.txt').write_text(shell('dumpsys','cpuinfo'))
+            screen(f'profile-{value}-home')
+            swipe(420,410,70,410);tap('Launcher Settings',True,True);tap('Performance and Optimization');time.sleep(.3)
+        results.append({'assertion':'six reset-counter profile workloads measured','result':'pass'})
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     # Fresh settings entry clears search because the index has been recreated.
     tap('App Library');time.sleep(.3)
@@ -216,7 +238,7 @@ def main():
     swipe(240,520,240,300);tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
     screen('10-library-keyboard');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
     time.sleep(10.5)
-    assert find('Settings') is not None # real app remains in restored full list
+    assert sum(1 for n in nodes().iter('node') if n.get('package')==PACKAGE and n.get('content-desc') not in ('','Back','Home','Recent Apps'))>=2 # full list restored; Settings can be below the viewport
     assert not any(n.get('class')=='android.widget.EditText' and n.get('text')=='Settings' for n in nodes().iter('node'))
     results.append({'assertion':'library search clears after ten seconds','result':'pass'})
     screen('11-library')

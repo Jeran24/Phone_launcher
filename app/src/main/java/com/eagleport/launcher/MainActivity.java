@@ -169,6 +169,7 @@ public final class MainActivity extends Activity {
   @Override
   protected void onPause() {
     endPreview();
+    stopMedia();
     if(page.equals("library"))clearLibrary();
     resumed = false;
     unregisterReceiver(deviceReceiver);
@@ -548,6 +549,7 @@ public final class MainActivity extends Activity {
       InputMethodManager ime = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
       ime.hideSoftInputFromWindow(getCurrentFocus().getWindowToken(), 0);
     }
+    stopMedia();
     page = next;
     search = null;
     libraryGrid = null;
@@ -1015,7 +1017,7 @@ public final class MainActivity extends Activity {
       libraryGrid.setGravity(Gravity.LEFT);
     }
     if(!prefs.str("layout","grid").equals("honey")) libraryGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-    libraryGrid.setVerticalSpacing(dp(9));
+    libraryGrid.setVerticalSpacing(prefs.str("layout","grid").equals("honey")?0:dp(9));
     libraryGrid.setHorizontalSpacing(dp(4));
     libraryGrid.setClipToPadding(true);
     libraryGrid.setPadding(0, dp(8), 0, dp(12));
@@ -1092,6 +1094,12 @@ public final class MainActivity extends Activity {
               appMenu(e);
               return true;
             });
+      }
+      if(honey){
+        LinearLayout cell=(LinearLayout)v;int pitch=libraryGrid.getColumnWidth(),height=(int)(pitch*.866f);
+        cell.setPadding(0,0,0,0);cell.setMinimumHeight(0);cell.setLayoutParams(new AbsListView.LayoutParams(-1,height));
+        ImageView image=(ImageView)cell.getChildAt(0);int edge=Math.max(dp(24),Math.min(dp(iconDp("library",0)),height-dp(prefs.num("label_size",12)*1.6f+6)));
+        image.getLayoutParams().width=edge;image.getLayoutParams().height=edge;((TextView)cell.getChildAt(1)).setMaxLines(1);
       }
       v.setTranslationX(
           honey && position / Math.max(1, libraryGrid.getNumColumns()) % 2 == 1 ? libraryGrid.getColumnWidth()/2f : 0);
@@ -1471,6 +1479,9 @@ public final class MainActivity extends Activity {
   }
   private void endPreview(){if(previewContent!=null)untrack(previewContent);if(livePreview!=null)livePreview.dismiss();livePreview=null;previewContent=null;for(Map.Entry<View,Float> e:previewAlphas.entrySet())e.getKey().setAlpha(e.getValue());previewAlphas.clear();}
 
+  private MediaController observedMedia;
+  private MediaController.Callback mediaCallback;
+  private void stopMedia(){if(observedMedia!=null&&mediaCallback!=null)try{observedMedia.unregisterCallback(mediaCallback);}catch(RuntimeException ignored){}observedMedia=null;mediaCallback=null;}
   private void mediaCard(LinearLayout parent) {
     LinearLayout c = card(parent);
     add(c, text("NOW PLAYING", 10, accent), -2);
@@ -1499,10 +1510,23 @@ public final class MainActivity extends Activity {
       return;
     }
     final MediaController active = controller;
+    if(prefs.bool("media_artwork",true)){
+      MediaMetadata metadata=active.getMetadata();Bitmap art=metadata==null?null:metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART);
+      if(art==null&&metadata!=null)art=metadata.getBitmap(MediaMetadata.METADATA_KEY_ART);
+      if(art!=null){ImageView artwork=new ImageView(this);artwork.setScaleType(ImageView.ScaleType.CENTER_CROP);artwork.setImageBitmap(art);add(c,artwork,dp(90));}
+    }
     MediaMetadata meta = active.getMetadata();
     String name =
         meta == null ? "Media playback" : meta.getString(MediaMetadata.METADATA_KEY_TITLE);
-    add(c, title(name == null ? "Media playback" : name, 18), dp(40));
+    TextView mediaTitle=title(name == null ? "Media playback" : name, 18);add(c,mediaTitle,dp(40));
+    MediaMetadata mediaMeta=active.getMetadata();long duration=mediaMeta==null?0:mediaMeta.getLong(MediaMetadata.METADATA_KEY_DURATION);
+    PlaybackState playback=active.getPlaybackState();int position=playback==null?0:(int)(playback.getPosition()/1000);
+    TextView progress=text(position+" / "+duration/1000+" seconds",11,muted);add(c,progress,-2);
+    if(duration>0 && playback!=null && (playback.getActions()&PlaybackState.ACTION_SEEK_TO)!=0)sliderControl(c,"Playback position",0,(int)Math.min(Integer.MAX_VALUE,duration/1000),position,value->{try{active.getTransportControls().seekTo(value*1000L);}catch(RuntimeException ignored){}});
+    stopMedia();observedMedia=active;mediaCallback=new MediaController.Callback(){
+      @Override public void onMetadataChanged(MediaMetadata metadata){if(alive&&page.equals("control")&&metadata!=null){String t=metadata.getString(MediaMetadata.METADATA_KEY_TITLE);mediaTitle.setText(t==null?"Media playback":t);}}
+      @Override public void onPlaybackStateChanged(PlaybackState state){if(alive&&page.equals("control")&&state!=null)progress.setText(state.getPosition()/1000+" / "+duration/1000+" seconds");}
+    };active.registerCallback(mediaCallback,ui);
     String artist = meta == null ? null : meta.getString(MediaMetadata.METADATA_KEY_ARTIST);
     if (artist != null) add(c, text(artist, 12, muted), -2);
     LinearLayout buttons = horizontal();
@@ -1557,6 +1581,7 @@ public final class MainActivity extends Activity {
 
   private void fillNotifications() {
     if (notificationList == null) return;
+    for(int i=0;i<notificationList.getChildCount();i++)untrack(notificationList.getChildAt(i));
     notificationList.removeAllViews();
     if (!prefs.bool("feature_notifications", false) || !NotificationBridge.granted(this)) {
       LinearLayout info = card(notificationList);
@@ -1604,7 +1629,10 @@ public final class MainActivity extends Activity {
             }),
         -2);
     space(notificationList, 12);
+    if(prefs.bool("notification_grouping",true))notifications.sort(java.util.Comparator.comparing(StatusBarNotification::getPackageName));
+    String lastNotificationPackage="";
     for (StatusBarNotification sbn : notifications) {
+      if(prefs.bool("notification_grouping",true)&&!sbn.getPackageName().equals(lastNotificationPackage)){lastNotificationPackage=sbn.getPackageName();section(notificationList,lastNotificationPackage);}
       Notification notification = sbn.getNotification();
       LinearLayout c = card(notificationList);
       LinearLayout header = horizontal();
@@ -1633,6 +1661,7 @@ public final class MainActivity extends Activity {
       CharSequence title = notification.extras.getCharSequence(Notification.EXTRA_TITLE),
           message = notification.extras.getCharSequence(Notification.EXTRA_BIG_TEXT);
       if (message == null) message = notification.extras.getCharSequence(Notification.EXTRA_TEXT);
+      if(prefs.bool("notification_private",false)){title="Notification content hidden";message=null;}
       if (title != null) add(c, title(title.toString(), 16), -2);
       if (message != null) {
         TextView content = text(message.toString(), 13, muted);
@@ -1937,6 +1966,7 @@ public final class MainActivity extends Activity {
     settingSlider(l,"Control spacing","control_spacing",0,20,8,false);
     settingSlider(l,"Control columns","control_columns",2,4,3,false);
     settingToggle(l,"Media panel","Show real active sessions","control_media",true,false);
+    settingToggle(l,"Media artwork","Skip artwork processing when disabled","media_artwork",true,false);
     String[] controls={"Wi-Fi","Bluetooth","Mobile data","Airplane mode","Do Not Disturb","Hotspot"};
     for(int i=0;i<controls.length;i++)settingToggle(l,controls[i],"Show settings shortcut","control_"+i,true,false);
     section(l,"Recent Apps");
@@ -1944,6 +1974,9 @@ public final class MainActivity extends Activity {
     settingSlider(l,"Recent card size","recent_size",100,300,200,false);
     settingSlider(l,"Recent card spacing","recent_spacing",0,32,12,false);
     settingSlider(l,"Recent history size","history_limit",5,40,20,false);
+    section(l,"Notifications");
+    settingToggle(l,"Group notifications","Group active notifications by application","notification_grouping",true,false);
+    settingToggle(l,"Hide notification content","Keep message previews private within EaglePort","notification_private",false,false);
     section(l,"Keyboard");
     action(l,"Enable EaglePort Keyboard","Optional Android input method",()->open(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)));
     action(l,"Select keyboard","Choose any enabled Android keyboard",()->((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).showInputMethodPicker());
@@ -1993,6 +2026,7 @@ public final class MainActivity extends Activity {
         || category.equals("Navigation and Gestures")&&group.equals("NAVIGATION")
         || category.equals("Control Center")&&group.equals("CONTROL CENTER")
         || category.equals("Recent Apps")&&group.equals("RECENT APPS")
+        || category.equals("Notifications")&&group.equals("NOTIFICATIONS")
         || category.equals("Keyboard")&&group.equals("KEYBOARD")
         || category.equals("Performance and Optimization")&&(group.equals("PERFORMANCE")||group.equals("PERFORMANCE DASHBOARD"))
         || (category.equals("Updates and System")||category.equals("Notifications")||category.equals("Help and About"))&&group.equals("SYSTEM & MAINTENANCE");
