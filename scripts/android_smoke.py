@@ -279,6 +279,36 @@ def main():
     assert any(n.get('class')=='android.widget.EditText' and 'camera' in n.get('text','').lower() for n in nodes().iter('node'))
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
     results.append({'assertion':'optional keyboard enables and renders','result':'pass'})
+    if int(shell('getprop','ro.build.version.sdk'))==35:
+        # Exercise native preview entry points while retaining settings context.
+        shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.6)
+        swipe(420,410,70,410);tap('Launcher Settings',True,True)
+        for category,preview,title in [('Home Screen','Preview Home layout','Home layout'),('App Library','Preview Library layout','Library layout'),('Control Center','Preview Control Center','Control Center layout'),('Recent Apps','Preview Recent Apps','Recent Apps layout')]:
+            tap(category,False,True);tap(preview,False,True);expect(title);screen('preview-'+category.lower().replace(' ','-'));tap('Close');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
+        results.append({'assertion':'native page previews open and restore settings context','result':'pass'})
+        # Real long presses add three installed apps to the six seeded shortcuts.
+        for label in ['Clock','Contacts','Drive']:
+            shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
+            swipe(240,520,240,300);tap('Search installed apps…');shell('input','text',label);time.sleep(.2)
+            shell('input','swipe',75,170,75,170,750);time.sleep(.3)
+            tap('Add to Home')
+        assert len(json.loads(saved_preference('home_apps')))==9
+        shell('am','start','-W','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.5)
+        shell('wm','size','320x568');shell('wm','density','160')
+        for scale in ['1.0','1.6','2.0']:
+            shell('settings','put','system','font_scale',scale);time.sleep(1.5);start()
+            root=nodes();grid=next(n for n in root.iter('node') if n.get('content-desc')=='Home application grid');dock=next(n for n in root.iter('node') if n.get('content-desc')=='Application dock')
+            gx1,gy1,gx2,gy2=map(int,re.findall(r'\d+',grid.get('bounds')));dx1,dy1,dx2,dy2=map(int,re.findall(r'\d+',dock.get('bounds')))
+            cells=list(grid);assert len(cells)==9,'Home does not expose all nine apps'
+            assert gy2<=dy1,'Home grid overlaps dock'
+            for cell in cells:
+                x1,y1,x2,y2=map(int,re.findall(r'\d+',cell.get('bounds')))
+                assert gx1<=x1<x2<=gx2 and gy1<=y1<y2<=gy2,'Home app outside its grid'
+                assert y2-y1>=46,'Home touch target collapsed below usable height'
+            assert not any(n.get('package')==PACKAGE and n.get('class')=='android.widget.ScrollView' for n in root.iter('node'))
+            screen('home-nine-apps-font-'+scale)
+        shell('settings','put','system','font_scale','1.0');shell('wm','size','480x960');shell('wm','density','200');time.sleep(1)
+        results.append({'assertion':'nine Home apps fit compact display at three font scales without scrolling or dock overlap','result':'pass'})
     shell('am','force-stop',PACKAGE);start();assert find('Welcome to EaglePort OS') is None
     results.append({'assertion':'onboarding persists after restart','result':'pass'})
     if Path('apk/app-debug.apk').exists():

@@ -2,7 +2,9 @@ name: Android build and checks
 on:
   push:
     branches: [main, 'codex/**', 'feat/**', fix]
+    paths-ignore: ['docs/**', 'README.md', 'work.txt']
   pull_request:
+    paths-ignore: ['docs/**', 'README.md', 'work.txt']
   workflow_dispatch:
     inputs:
       api:
