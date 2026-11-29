@@ -1,0 +1,18 @@
+COLD
+Starting: Intent { cmp=com.eagleport.launcher/.MainActivity }
+Status: ok
+Activity: com.eagleport.launcher/.MainActivity
+ThisTime: 999
+TotalTime: 69770
+WaitTime: 1121
+Complete
+
+WARM
+Starting: Intent { cmp=com.eagleport.launcher/.MainActivity }
+Warning: Activity not started, its current task has been brought to the front
+Status: ok
+Activity: com.eagleport.launcher/.MainActivity
+ThisTime: 0
+TotalTime: 0
+WaitTime: 1
+Complete

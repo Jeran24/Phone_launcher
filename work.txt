@@ -387,3 +387,17 @@ Initial v2 runtime evidence exists in output/redesign/initial35 and linked Actio
 46245396220. The current verification source/run and performance measurements
 will be appended after CI finishes; initial passing checks do not certify every
 new optional feature or physical-device performance.
+
+Verified v2 runtime: 1d6b1bf, Actions46251807190. Build and11 unit tests pass;
+lint zero errors/27 warnings. Android APIs26,28,29,30,31,33,35 passed full flows.
+API34/36 stopped at IME sequencing; corrected driver6f02819 pending manual run.
+CI manual-only changec52759d is preserved. Connected manual dispatch returned
+403 Resource not accessible by personal access token; user is starting the run.
+The shared main checkout was preserved; remaining work moved to the separate
+phone_launcher_v2_review worktree. Original signing key remains unavailable.
+APK126914 bytes SHA256170d9f36ab416018816deec356effa9480ad7806bec5678e30cbaf815b058a14.
+Real captures/raw profile metrics: docs/screenshots/v2 and docs/evidence/v2.
+API26's1024MiB request was increased by emulator to1536MiB; this is not a true
+1GiB test. Maximum Performance process PSS22.8MiB in its scripted workload,
+not a guaranteed minimum RAM requirement. All limits and30-task statuses are
+in docs/redesign-v2.0.1.md. Separate ocean wallpaper not supplied, as user confirmed.

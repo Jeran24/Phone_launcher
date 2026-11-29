@@ -1,0 +1,48 @@
+Applications Memory Usage (in Kilobytes):
+Uptime: 176389 Realtime: 176389
+
+** MEMINFO in pid 6712 [com.eagleport.launcher] **
+                   Pss  Private  Private  SwapPss     Heap     Heap     Heap
+                 Total    Dirty    Clean    Dirty     Size    Alloc     Free
+                ------   ------   ------   ------   ------   ------   ------
+  Native Heap     8756     8576        0        0    20480    16899     3580
+  Dalvik Heap     2583     2568        0        0     2950     1414     1536
+ Dalvik Other     1236     1236        0        0
+        Stack      484      484        0        0
+       Ashmem        5        0        0        0
+    Other dev       52        0       52        0
+     .so mmap     1839      208      108        0
+    .apk mmap      263        0        0        0
+    .ttf mmap      444        0      240        0
+    .dex mmap     2173        4      696        0
+    .oat mmap     1012        0       44        0
+    .art mmap     4160     4008        0        0
+   Other mmap      187        4        0        0
+      Unknown      291      264        0        0
+        TOTAL    23485    17352     1140        0    23430    18313     5116
+
+ App Summary
+                       Pss(KB)
+                        ------
+           Java Heap:     6576
+         Native Heap:     8576
+                Code:     1300
+               Stack:      484
+            Graphics:        0
+       Private Other:     1556
+              System:     4993
+
+               TOTAL:    23485       TOTAL SWAP PSS:        0
+
+ Objects
+               Views:       57         ViewRootImpl:        1
+         AppContexts:        2           Activities:        1
+              Assets:        2        AssetManagers:        3
+       Local Binders:       14        Proxy Binders:       23
+       Parcel memory:        6         Parcel count:       24
+    Death Recipients:        0      OpenSSL Sockets:        1
+            WebViews:        0
+
+ SQL
+         MEMORY_USED:        0
+  PAGECACHE_OVERFLOW:        0          MALLOC_SIZE:        0

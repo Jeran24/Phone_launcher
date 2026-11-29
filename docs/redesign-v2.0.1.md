@@ -142,3 +142,81 @@ features are not simulated as working browser integrations.
 The specification is broader than a cosmetic patch. Partial/untested rows above
 are not represented as fully completed. Production certification requires the
 missing original assets/signing identity and further physical-device coverage.
+
+## Verified build and current run results
+
+Runtime source `1d6b1bf382fb6ff45fca502e1fe94cfa42a4b59a`,
+[Actions run46251807190](https://github.com/Jeran24/Phone_launcher/actions/runs/46251807190).
+Build passed, all11 JVM tests passed, Android lint has zero errors and27 warnings.
+The nine-version matrix completed as follows:
+
+| Android / API | Requested AVD RAM MiB | Result |
+| --- | ---: | --- |
+| 8 /26 | 1024 | Pass; emulator raised RAM to1536MiB, not a true1GiB test |
+| 9 /28 | 2048 | Pass |
+| 10 /29 | 2048 | Pass |
+| 11 /30 | 2048 | Pass |
+| 12 /31 | 2048 | Pass |
+| 13 /33 | 2048 | Pass |
+| 14 /34 | 2048 | Test stopped at Library/keyboard page sequencing |
+| 15 /35 | 2048 | Pass |
+| 16 /36 | 2048 | Test stopped at Library/keyboard page sequencing |
+
+API26 and35 each recorded17 passing assertions, including profile workload
+measurement, actual keyboard typing, app launches, recents, timeout search
+clearing, settings scroll, signed same-build reinstall and default Home.
+The corrected test at `6f02819` keeps Library active during IME setup and refuses
+to tap keyboard coordinates unless the IME has resized the app. It changes only
+the smoke driver; application source remains identical to the verified build.
+
+The user changed CI to manual-only in `c52759d`; this is preserved. Manual
+dispatch with the connected token returned HTTP403, "Resource not accessible by
+personal access token". The user is starting the final verification manually.
+No automatic push/PR triggers were restored.
+
+APK: `EaglePort-v2.0.1_Pro-debug.apk`,126,914 bytes, version2.0.1_Pro, code20101,
+package `com.eagleport.launcher`, minSdk26, targetSdk35. SHA256:
+`170d9f36ab416018816deec356effa9480ad7806bec5678e30cbaf815b058a14`.
+This is debug-signed development output; it is not a production release.
+
+[Actual native screenshots](screenshots/v2/README.md) and
+[raw measurements/assertions](evidence/v2/summary.json) are included. The user
+confirmed the separate ocean background is not in Image-to-consider; the existing
+lightweight background and custom wallpaper picker are retained.
+
+## Reset-counter profile workloads
+
+The same scripted navigation workload is used for each selected profile on API26
+and35. These are emulator snapshots, not peak memory or physical-device FPS.
+A low frame count is expected when optional animation is disabled. Janky-frame
+percentages have different denominators; they cannot be read as directly
+comparable phone frame rates. System memory/thermal safety reductions can limit
+effective quality while preserving the chosen profile.
+
+| API | Selected profile | Process PSS MiB | Frames | Janky frames | Cold am-start TotalTime ms |
+| --- | --- | ---: | ---: | --- | ---: |
+| 26 | performance | 22.8 | 23 | 19 (82.61%) | 69770 |
+| 26 | battery | 22.9 | 21 | 17 (80.95%) | 1071 |
+| 26 | balanced | 27.9 | 243 | 243 (100.00%) | 1258 |
+| 26 | quality | 39.0 | 247 | 246 (99.60%) | 1323 |
+| 26 | custom | 28.8 | 248 | 248 (100.00%) | 1279 |
+| 26 | auto | 23.4 | 21 | 16 (76.19%) | 1003 |
+| 35 | performance | 51.5 | 33 | 20 (60.61%) | 1757 |
+| 35 | battery | 51.0 | 33 | 18 (54.55%) | 1611 |
+| 35 | balanced | 54.4 | 281 | 148 (52.67%) | 1736 |
+| 35 | quality | 53.4 | 133 | 133 (100.00%) | 1944 |
+| 35 | custom | 54.2 | 279 | 146 (52.33%) | 1806 |
+| 35 | auto | 51.4 | 32 | 19 (59.38%) | 1923 |
+
+The first API26 cold start took69,770ms; this outlier is retained rather than
+removed to improve results. Later API26 starts took1003–1323ms. Automatic update
+and weather requests now run separately from app discovery, but stock emulator
+boot services and system contention still affect timing. A repeated foreground
+am-start that reports0ms is a no-op, not a valid warm-start benchmark.
+
+Maximum Performance used22.8MiB versus39.0MiB for Maximum Visual Quality in
+the API26 workload, and rendered23 versus247 frames. API35 used51.5 versus53.4MiB
+and rendered33 versus133 frames. This supports reduced optional rendering work,
+not universal performance or battery guarantees. Substantial frame deadline
+misses remain. Physical1GB phones, sustained battery/thermal behavior, peak RAM,
+large-font/nine-app combinations and large catalogs still need controlled tests.

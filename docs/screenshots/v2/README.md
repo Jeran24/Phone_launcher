@@ -1,0 +1,31 @@
+# v2.0.1_Pro actual Android captures
+
+[Passing API26/API35 jobs](https://github.com/Jeran24/Phone_launcher/actions/runs/46251807190), runtime source `1d6b1bf`. These are real application captures, not the reference mockups. API26 requested1024MiB but the emulator raised it to1536MiB.
+
+![Native overview](overview.jpg)
+
+- [api-26-02-home](api-26-02-home.png)
+- [api-26-06-phone-status](api-26-06-phone-status.png)
+- [api-26-12-eagle-keyboard](api-26-12-eagle-keyboard.png)
+- [api-35-01-welcome](api-35-01-welcome.png)
+- [api-35-02-home](api-35-02-home.png)
+- [api-35-03-recents](api-35-03-recents.png)
+- [api-35-04-notifications](api-35-04-notifications.png)
+- [api-35-05-control-center](api-35-05-control-center.png)
+- [api-35-06-phone-status](api-35-06-phone-status.png)
+- [api-35-07-settings-index](api-35-07-settings-index.png)
+- [api-35-08-performance-dashboard](api-35-08-performance-dashboard.png)
+- [api-35-09-application-customization](api-35-09-application-customization.png)
+- [api-35-10-library-keyboard](api-35-10-library-keyboard.png)
+- [api-35-11-library](api-35-11-library.png)
+- [api-35-12-eagle-keyboard](api-35-12-eagle-keyboard.png)
+- [api-35-home-1080x2400](api-35-home-1080x2400.png)
+- [api-35-home-1600x2560](api-35-home-1600x2560.png)
+- [api-35-home-480x960](api-35-home-480x960.png)
+- [api-35-home-720x1280](api-35-home-720x1280.png)
+- [api-35-profile-auto-home](api-35-profile-auto-home.png)
+- [api-35-profile-balanced-home](api-35-profile-balanced-home.png)
+- [api-35-profile-battery-home](api-35-profile-battery-home.png)
+- [api-35-profile-custom-home](api-35-profile-custom-home.png)
+- [api-35-profile-performance-home](api-35-profile-performance-home.png)
+- [api-35-profile-quality-home](api-35-profile-quality-home.png)

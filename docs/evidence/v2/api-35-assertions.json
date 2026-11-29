@@ -1,0 +1,71 @@
+[
+  {
+    "assertion": "Welcome to EaglePort OS",
+    "result": "pass"
+  },
+  {
+    "assertion": "real installed app launches and enters history",
+    "result": "pass",
+    "package": "com.google.android.calendar"
+  },
+  {
+    "assertion": "Recent Apps",
+    "result": "pass"
+  },
+  {
+    "assertion": "Reopen application",
+    "result": "pass"
+  },
+  {
+    "assertion": "Notifications",
+    "result": "pass"
+  },
+  {
+    "assertion": "Control Center",
+    "result": "pass"
+  },
+  {
+    "assertion": "Phone Status",
+    "result": "pass"
+  },
+  {
+    "assertion": "Launcher Settings",
+    "result": "pass"
+  },
+  {
+    "assertion": "six performance profiles persist",
+    "result": "pass"
+  },
+  {
+    "assertion": "six reset-counter profile workloads measured",
+    "result": "pass"
+  },
+  {
+    "assertion": "slider edit preserves settings position",
+    "result": "pass"
+  },
+  {
+    "assertion": "library search clears after ten seconds",
+    "result": "pass"
+  },
+  {
+    "assertion": "optional keyboard enables and renders",
+    "result": "pass"
+  },
+  {
+    "assertion": "onboarding persists after restart",
+    "result": "pass"
+  },
+  {
+    "assertion": "signed same-build reinstall preserves settings",
+    "result": "pass"
+  },
+  {
+    "assertion": "default Android Home selection",
+    "result": "pass"
+  },
+  {
+    "assertion": "no fatal Android runtime exceptions",
+    "result": "pass"
+  }
+]
