@@ -176,7 +176,9 @@ def main():
     # persistent component IDs captured in the library, not fictional app records.
     swipe(240,520,240,300);time.sleep(.5)
     tap('Search installed apps…');shell('input','text','Settings');time.sleep(.4)
-    tap_description('Settings');time.sleep(.7)
+    # The fixture is fixed at 480x960/200dpi. Tap the first filtered cell
+    # immediately; slow UIAutomator dumps can exceed the product's 10s timer.
+    shell('input','tap',75,170);time.sleep(.7)
     assert 'com.android.settings' in shell('dumpsys','activity','activities')
     results.append({'assertion':'real installed Settings app launches','result':'pass'})
     shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.6)
@@ -247,7 +249,9 @@ def main():
     # Exercise the optional Android input method without collecting typed content.
     shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
     tap('Search installed apps…');time.sleep(.5);screen('12-eagle-keyboard')
-    for key in 'camera':tap(key)
+    keymap={n.get('text'):list(map(int,re.findall(r'\d+',n.get('bounds')))) for n in nodes().iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.Button'}
+    for key in 'camera':
+        x1,y1,x2,y2=keymap[key];shell('input','tap',(x1+x2)//2,(y1+y2)//2);time.sleep(.1)
     time.sleep(.3)
     assert any(n.get('class')=='android.widget.EditText' and 'camera' in n.get('text','').lower() for n in nodes().iter('node'))
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
