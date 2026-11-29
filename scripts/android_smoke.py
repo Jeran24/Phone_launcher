@@ -15,9 +15,13 @@ def screen(name):
     time.sleep(.6)
     (OUT/(name+'.png')).write_bytes(adb('exec-out','screencap','-p'))
 def nodes():
+    raw=b'No window hierarchy capture completed'
     for attempt in range(6):
         shell('rm','-f','/sdcard/eagleport-window.xml')
-        shell('uiautomator','dump','--compressed','/sdcard/eagleport-window.xml')
+        try:shell('uiautomator','dump','--compressed','/sdcard/eagleport-window.xml')
+        except (subprocess.CalledProcessError,subprocess.TimeoutExpired) as error:
+            with (OUT/'hierarchy-capture-retries.txt').open('a') as report:report.write(str(error)+'\n')
+            time.sleep(.6);continue
         raw=adb('exec-out','cat','/sdcard/eagleport-window.xml',check=False)
         try:
             tree=ET.fromstring(raw)
