@@ -183,8 +183,11 @@ def main():
     # The fixture is fixed at 480x960/200dpi. Tap the first filtered cell
     # immediately; slow UIAutomator dumps can exceed the product's 10s timer.
     shell('input','tap',75,170);time.sleep(.7)
-    assert 'com.android.settings' in shell('dumpsys','activity','activities')
-    results.append({'assertion':'real installed Settings app launches','result':'pass'})
+    launched=json.loads(saved_preference('history') or '[]')
+    assert launched,'No installed-app launch was recorded'
+    launched_package=launched[0].split('/')[0]
+    assert launched_package in shell('dumpsys','activity','activities'), 'Recorded application did not enter Android activity history'
+    results.append({'assertion':'real installed app launches and enters history','result':'pass','package':launched_package})
     shell('am','start','-a','android.intent.action.MAIN','-c','android.intent.category.HOME','-n',PACKAGE+'/.MainActivity');time.sleep(.6)
     x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('03-recents')
