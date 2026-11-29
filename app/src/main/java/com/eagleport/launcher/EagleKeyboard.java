@@ -97,7 +97,7 @@ public final class EagleKeyboard extends InputMethodService {
       android.os.Build.VERSION.SDK_INT >= 30
         ? insets
             .getInsetsIgnoringVisibility(
-              WindowInsets.Type.navigationBars() |
+              WindowInsets.Type.systemBars() |
                 WindowInsets.Type.mandatorySystemGestures()
             )
             .bottom
