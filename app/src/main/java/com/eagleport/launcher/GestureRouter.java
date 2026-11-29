@@ -36,7 +36,10 @@ final class GestureRouter {
     }
     if (blocked) return null;
     if (
-      zone == 3 && dy > threshold && dy > Math.abs(dx) * 1.5f
+      page.equals("home") &&
+      zone == 3 &&
+      dy > threshold &&
+      dy > Math.abs(dx) * 1.5f
     ) return "control";
     if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5f) {
       if (page.equals("home")) return dx > 0 ? "notifications" : "health";

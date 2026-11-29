@@ -80,6 +80,26 @@ public class NavigationTest {
   }
 
   @Test
+  public void settingsTopEdgeKeepsScrolling() {
+    assertNull(
+      GestureRouter.resolve(
+        "settings:Appearance",
+        0,
+        100,
+        3,
+        false,
+        200,
+        54,
+        true
+      )
+    );
+    assertEquals(
+      "control",
+      GestureRouter.resolve("home", 0, 100, 3, false, 200, 54, false)
+    );
+  }
+
+  @Test
   public void bottomZonesWinOverInputs() {
     String[] expected = { "back", "home", "recents" };
     for (int i = 0; i < 3; i++) assertEquals(

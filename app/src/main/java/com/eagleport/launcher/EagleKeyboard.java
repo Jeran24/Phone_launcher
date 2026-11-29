@@ -22,10 +22,31 @@ public final class EagleKeyboard extends InputMethodService {
     }
   };
   private Prefs prefs;
+  private android.content.SharedPreferences appearance;
+  private final Runnable refreshAppearance = () -> {
+    if (keyboard != null && isInputViewShown()) build();
+  };
+  private final android.content.SharedPreferences.OnSharedPreferenceChangeListener appearanceListener =
+    (p, key) -> {
+      if (
+        key != null &&
+        (key.equals("theme") ||
+          key.equals("accent") ||
+          key.equals("light") ||
+          key.startsWith("keyboard_"))
+      ) {
+        repeat.removeCallbacks(refreshAppearance);
+        if (isInputViewShown()) repeat.postDelayed(refreshAppearance, 80);
+      }
+    };
 
   @Override
   public View onCreateInputView() {
     prefs = new Prefs(this);
+    if (appearance == null) {
+      appearance = getSharedPreferences("eagleport_settings", MODE_PRIVATE);
+      appearance.registerOnSharedPreferenceChangeListener(appearanceListener);
+    }
     keyboard = new LinearLayout(this);
     keyboard.setOrientation(LinearLayout.VERTICAL);
     build();
@@ -45,6 +66,11 @@ public final class EagleKeyboard extends InputMethodService {
     symbols =
       (info.inputType & InputType.TYPE_MASK_CLASS) ==
       InputType.TYPE_CLASS_NUMBER;
+  }
+
+  @Override
+  public void onStartInputView(EditorInfo info, boolean restarting) {
+    super.onStartInputView(info, restarting);
     if (keyboard != null) build();
   }
 
@@ -53,11 +79,31 @@ public final class EagleKeyboard extends InputMethodService {
   }
 
   private void build() {
+    repeat.removeCallbacks(erase);
     keyboard.removeAllViews();
     boolean light = prefs.bool("light", false);
-    int accent = prefs.num("accent", 0);
-    if (accent == 0) accent = 0xff00dcff;
-    int base = light ? 0xffd5edf7 : 0xff03274b;
+    int accent = 0xff00dcff,
+      base = 0xff03274b;
+    switch (prefs.str("theme", "ocean")) {
+      case "emerald":
+        base = 0xff032621;
+        accent = 0xff37e6b0;
+        break;
+      case "violet":
+        base = 0xff160e36;
+        accent = 0xffbd96ff;
+        break;
+      case "sunset":
+        base = 0xff341326;
+        accent = 0xffffb075;
+        break;
+      case "midnight":
+        base = 0xff080f1c;
+        accent = 0xff9eb8d5;
+        break;
+    }
+    if (prefs.num("accent", 0) != 0) accent = prefs.num("accent", 0);
+    if (light) base = Glass.blend(base, Color.WHITE, .85f);
     keyboard.setBackgroundColor(base);
     keyboard.setPadding(dp(4), dp(6), dp(4), dp(6));
     String[] rows = symbols
@@ -88,7 +134,9 @@ public final class EagleKeyboard extends InputMethodService {
             ? key.toUpperCase(java.util.Locale.ROOT)
             : key;
         button.setText(label);
-        button.setTextSize(17);
+        button.setTextSize(
+          Math.max(12, Math.min(24, prefs.num("keyboard_key_size", 17)))
+        );
         button.setTextColor(light ? 0xff12364e : Color.WHITE);
         button.setAllCaps(false);
         button.setMinWidth(0);
@@ -113,6 +161,13 @@ public final class EagleKeyboard extends InputMethodService {
           if (prefs.bool("keyboard_vibration", false)) v.performHapticFeedback(
             HapticFeedbackConstants.KEYBOARD_TAP
           );
+          if (prefs.bool("keyboard_sound", false)) {
+            android.media.AudioManager audio =
+              (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (audio != null) audio.playSoundEffect(
+              android.media.AudioManager.FX_KEY_CLICK
+            );
+          }
           send(key);
         });
         if (key.equals("⌫")) button.setOnTouchListener((v, e) -> {
@@ -136,12 +191,17 @@ public final class EagleKeyboard extends InputMethodService {
       case "⌫":
         CharSequence selected = c.getSelectedText(0);
         if (selected != null && selected.length() > 0) c.commitText("", 1);
-        else c.deleteSurroundingText(1, 0);
+        else c.deleteSurroundingTextInCodePoints(1, 0);
         return;
       case "⇧":
         long now = SystemClock.uptimeMillis();
-        caps = now - lastShift < 350 && !caps;
-        shift = !shift;
+        if (caps) {
+          caps = false;
+          shift = false;
+        } else if (shift && now - lastShift < 350) {
+          caps = true;
+          shift = false;
+        } else shift = !shift;
         lastShift = now;
         build();
         return;
@@ -194,6 +254,9 @@ public final class EagleKeyboard extends InputMethodService {
   @Override
   public void onDestroy() {
     repeat.removeCallbacksAndMessages(null);
+    if (
+      appearance != null
+    ) appearance.unregisterOnSharedPreferenceChangeListener(appearanceListener);
     super.onDestroy();
   }
 }

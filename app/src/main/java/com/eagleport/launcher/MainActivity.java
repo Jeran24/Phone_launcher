@@ -30,7 +30,8 @@ public final class MainActivity extends Activity {
   private static final int WALL_PICK = 100,
     HOME_ROLE = 101;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
-  private final ExecutorService networkWorker = Executors.newSingleThreadExecutor();
+  private final ExecutorService networkWorker =
+    Executors.newSingleThreadExecutor();
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final NavigationState navigation = new NavigationState();
   private final Map<String, Integer> scrollPositions = new HashMap<>();
@@ -61,6 +62,12 @@ public final class MainActivity extends Activity {
 
   private View wallpaperPreview;
   private LinearLayout root, body, nav, notificationList;
+  private FrameLayout sceneHost;
+  private FrameLayout incomingClip;
+  private View incomingPage;
+  private String incomingDestination;
+  private boolean settledGesture;
+  private TextView profileInformation;
   private ScrollView pageScroll;
   private TextView clock, date, batteryText;
   private ProgressBar batteryBar;
@@ -94,9 +101,15 @@ public final class MainActivity extends Activity {
     public void onReceive(Context c, Intent i) {
       updateClock();
       updateBattery();
-      LinearLayout renderedRoot=root;
-      root.post(()->{if(alive && root==renderedRoot){renderedRoot.requestFocus();((InputMethodManager)getSystemService(INPUT_METHOD_SERVICE)).hideSoftInputFromWindow(renderedRoot.getWindowToken(),0);}});
-
+      LinearLayout renderedRoot = root;
+      root.post(() -> {
+        if (alive && root == renderedRoot) {
+          renderedRoot.requestFocus();
+          (
+            (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)
+          ).hideSoftInputFromWindow(renderedRoot.getWindowToken(), 0);
+        }
+      });
     }
   };
   private final BroadcastReceiver packageReceiver = new BroadcastReceiver() {
@@ -201,6 +214,7 @@ public final class MainActivity extends Activity {
   @Override
   protected void onPause() {
     endPreview();
+    clearIncomingPage();
     stopMedia();
     if (page.equals("library")) clearLibrary();
     resumed = false;
@@ -631,7 +645,10 @@ public final class MainActivity extends Activity {
       libraryQuery = "";
       libraryPosition = 0;
     }
-    if (!navigation.go(next) && !next.equals("home")) return;
+    if (!navigation.go(next) && !next.equals("home")) {
+      settledGesture = false;
+      return;
+    }
     render(next);
   }
 
@@ -659,6 +676,7 @@ public final class MainActivity extends Activity {
     batteryBar = null;
     notificationList = null;
     wallpaperPreview = null;
+    profileInformation = null;
     try {
       surfaces.clear();
       tones.clear();
@@ -666,8 +684,11 @@ public final class MainActivity extends Activity {
       root = vertical();
       root.setFocusableInTouchMode(true);
       body = vertical();
-      root.addView(body, new LinearLayout.LayoutParams(-1, 0, 1));
+      FrameLayout viewport = new FrameLayout(this);
+      viewport.addView(body, new FrameLayout.LayoutParams(-1, -1));
+      root.addView(viewport, new LinearLayout.LayoutParams(-1, 0, 1));
       FrameLayout scene = new FrameLayout(this);
+      sceneHost = scene;
       wallpaperView = new ImageView(this);
       wallpaperView.setScaleType(ImageView.ScaleType.FIT_XY);
       scene.addView(wallpaperView, new FrameLayout.LayoutParams(-1, -1));
@@ -720,6 +741,7 @@ public final class MainActivity extends Activity {
         target.post(() -> target.scrollTo(0, y));
       }
       if (
+        !settledGesture &&
         animations() &&
         (!page.equals("recents") || profile.feature("recent_animations"))
       ) {
@@ -738,6 +760,7 @@ public final class MainActivity extends Activity {
           )
           .start();
       }
+      settledGesture = false;
       ui.removeCallbacks(stable);
       ui.postDelayed(stable, 1200);
     } catch (RuntimeException e) {
@@ -929,6 +952,113 @@ public final class MainActivity extends Activity {
     return false;
   }
 
+  private void clearIncomingPage() {
+    if (body != null) {
+      body.animate().cancel();
+      body.setTranslationX(0);
+      body.setTranslationY(0);
+      body.setAlpha(1);
+    }
+    if (incomingClip != null) {
+      incomingClip.animate().cancel();
+      untrack(incomingClip);
+      if (incomingClip.getParent() instanceof ViewGroup) (
+        (ViewGroup) incomingClip.getParent()
+      ).removeView(incomingClip);
+    }
+    incomingClip = null;
+    incomingPage = null;
+    incomingDestination = null;
+  }
+
+  private String gestureDestination(String action) {
+    if (!action.equals("back")) return action;
+    ArrayList<String> history = navigation.snapshot();
+    return history.isEmpty() ? "home" : history.get(history.size() - 1);
+  }
+
+  private void followGesture(String action, float dx, float dy) {
+    if (!animations()) return;
+    String destination = gestureDestination(action);
+    if (!destination.equals(page) && !destination.equals(incomingDestination)) {
+      clearIncomingPage();
+      incomingDestination = destination;
+      incomingPage = buildPageContent(destination);
+      incomingClip = new FrameLayout(this);
+      incomingClip.setClipChildren(true);
+      incomingClip.addView(incomingPage, new FrameLayout.LayoutParams(-1, -1));
+      int[] pos = new int[2],
+        scenePos = new int[2];
+      body.getLocationOnScreen(pos);
+      sceneHost.getLocationOnScreen(scenePos);
+      FrameLayout.LayoutParams bounds = new FrameLayout.LayoutParams(
+        body.getWidth(),
+        body.getHeight()
+      );
+      bounds.leftMargin = pos[0] - scenePos[0];
+      bounds.topMargin = pos[1] - scenePos[1];
+      sceneHost.addView(incomingClip, 1, bounds);
+    }
+    boolean horizontal = Math.abs(dx) > Math.abs(dy);
+    float distance = horizontal ? dp(dx) : dp(dy),
+      size = horizontal ? body.getWidth() : body.getHeight();
+    distance = Math.max(-size, Math.min(size, distance));
+    body.setTranslationX(horizontal ? distance : 0);
+    body.setTranslationY(horizontal ? 0 : distance);
+    if (incomingPage != null) {
+      float offset = (distance > 0 ? -size : size) + distance;
+      incomingPage.setTranslationX(horizontal ? offset : 0);
+      incomingPage.setTranslationY(horizontal ? 0 : offset);
+    }
+  }
+
+  private void settleGesture(String action) {
+    if (action == null) {
+      if (animations()) {
+        body
+          .animate()
+          .translationX(0)
+          .translationY(0)
+          .alpha(1)
+          .setDuration(140)
+          .withEndAction(this::clearIncomingPage)
+          .start();
+      } else clearIncomingPage();
+      return;
+    }
+    if (!animations() || incomingPage == null) {
+      clearIncomingPage();
+      settledGesture = true;
+      go(action);
+      return;
+    }
+    boolean horizontal =
+      Math.abs(body.getTranslationX()) > Math.abs(body.getTranslationY());
+    float direction = horizontal
+      ? body.getTranslationX()
+      : body.getTranslationY();
+    float edge =
+      (direction >= 0 ? 1 : -1) *
+      (horizontal ? body.getWidth() : body.getHeight());
+    incomingPage
+      .animate()
+      .translationX(0)
+      .translationY(0)
+      .setDuration(120)
+      .start();
+    body
+      .animate()
+      .translationX(horizontal ? edge : 0)
+      .translationY(horizontal ? 0 : edge)
+      .setDuration(120)
+      .withEndAction(() -> {
+        clearIncomingPage();
+        settledGesture = true;
+        go(action);
+      })
+      .start();
+  }
+
   private String pendingGesture;
   private VelocityTracker velocity;
 
@@ -937,6 +1067,7 @@ public final class MainActivity extends Activity {
     if (root == null) return super.dispatchTouchEvent(event);
     int action = event.getActionMasked();
     if (action == MotionEvent.ACTION_DOWN) {
+      clearIncomingPage();
       if (velocity != null) velocity.recycle();
       velocity = VelocityTracker.obtain();
       startX = event.getRawX();
@@ -999,20 +1130,7 @@ public final class MainActivity extends Activity {
           cancel.recycle();
         }
         pendingGesture = candidate;
-        if (animations()) {
-          boolean horizontal = Math.abs(dx) > Math.abs(dy);
-          body.setTranslationX(horizontal ? dp(dx) * .7f : 0);
-          body.setTranslationY(horizontal ? 0 : dp(dy) * .7f);
-          body.setAlpha(
-            Math.max(
-              .55f,
-              1 -
-                (Math.max(Math.abs(dx), Math.abs(dy)) /
-                  Math.max(1, widthDp())) *
-                  .5f
-            )
-          );
-        }
+        followGesture(candidate, dx, dy);
         return true;
       }
     }
@@ -1020,6 +1138,25 @@ public final class MainActivity extends Activity {
       action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL
     ) {
       boolean had = pendingGesture != null;
+      float threshold = prefs.num("gesture_threshold", 54);
+      if (velocity != null && action == MotionEvent.ACTION_UP) {
+        velocity.computeCurrentVelocity(1000);
+        float density = getResources().getDisplayMetrics().density;
+        float speed =
+          Math.max(
+            Math.abs(velocity.getXVelocity()),
+            Math.abs(velocity.getYVelocity())
+          ) / density;
+        if (
+          speed >
+          (ViewConfiguration.get(this).getScaledMinimumFlingVelocity() /
+            density) *
+            4
+        ) threshold = Math.max(
+          ViewConfiguration.get(this).getScaledTouchSlop() / density,
+          Math.min(threshold, 24)
+        );
+      }
       String next =
         action == MotionEvent.ACTION_UP
           ? GestureRouter.resolve(
@@ -1029,7 +1166,7 @@ public final class MainActivity extends Activity {
               navZone,
               blocked,
               SystemClock.uptimeMillis() - downAt,
-              prefs.num("gesture_threshold", 54),
+              threshold,
               verticalScrolling
             )
           : null;
@@ -1039,11 +1176,7 @@ public final class MainActivity extends Activity {
       }
       pendingGesture = null;
       if (had) {
-        body.animate().cancel();
-        body.setTranslationX(0);
-        body.setTranslationY(0);
-        body.setAlpha(1);
-        if (next != null) go(next);
+        settleGesture(next);
         return true;
       }
     }
@@ -1374,7 +1507,7 @@ public final class MainActivity extends Activity {
     libraryGrid.setClipToPadding(true);
     libraryGrid.setPadding(0, dp(8), 0, dp(12));
     l.addView(libraryGrid, new LinearLayout.LayoutParams(-1, 0, 1));
-    libraryAdapter = new AppAdapter();
+    libraryAdapter = new AppAdapter(libraryGrid);
     libraryGrid.setAdapter(libraryAdapter);
     search.setText(libraryQuery);
     filterApps(libraryQuery);
@@ -1416,6 +1549,12 @@ public final class MainActivity extends Activity {
 
   private final class AppAdapter extends BaseAdapter {
 
+    private final GridView owner;
+
+    AppAdapter(GridView view) {
+      owner = view;
+    }
+
     List<AppCatalog.Entry> apps = new ArrayList<>();
 
     @Override
@@ -1453,7 +1592,7 @@ public final class MainActivity extends Activity {
       }
       if (honey) {
         LinearLayout cell = (LinearLayout) v;
-        int pitch = libraryGrid.getColumnWidth(),
+        int pitch = owner.getColumnWidth(),
           height = (int) (pitch * .866f);
         cell.setPadding(0, 0, 0, 0);
         cell.setMinimumHeight(0);
@@ -1471,8 +1610,8 @@ public final class MainActivity extends Activity {
         ((TextView) cell.getChildAt(1)).setMaxLines(1);
       }
       v.setTranslationX(
-        honey && (position / Math.max(1, libraryGrid.getNumColumns())) % 2 == 1
-          ? libraryGrid.getColumnWidth() / 2f
+        honey && (position / Math.max(1, owner.getNumColumns())) % 2 == 1
+          ? owner.getColumnWidth() / 2f
           : 0
       );
       return v;
@@ -1702,8 +1841,7 @@ public final class MainActivity extends Activity {
     action(
       l,
       profile.label(),
-      "Current launcher profile · automatic adaptation " +
-        (prefs.bool("adaptive", true) ? "on" : "off"),
+      "Selected: " + profile.selected + " · effective settings shown above",
       () -> go("settings")
     );
     add(l, primary("Launcher Settings   ›", () -> go("settings")), -2);
@@ -1844,6 +1982,7 @@ public final class MainActivity extends Activity {
         tile.setFocusable(true);
         tile.setContentDescription(names[j] + ". " + state[j]);
         tile.setOnClickListener(v -> open(new Intent(setting)));
+        tile.setMinimumHeight(dp(prefs.num("control_card", 130)));
         row.addView(tile, new LinearLayout.LayoutParams(0, -2, 1));
         if (j < i + controlColumns - 1) gap(
           row,
@@ -1988,18 +2127,14 @@ public final class MainActivity extends Activity {
     previewContent.setBackground(panel(22));
     int[] pos = new int[2];
     bar.getLocationOnScreen(pos);
-    int height = dp(240);
-    int top =
-      pos[1] > root.getHeight() / 2
-        ? root.getPaddingTop() + dp(10)
-        : pos[1] + dp(60);
-    height = Math.max(
-      dp(100),
-      Math.min(
-        height,
-        root.getHeight() - top - root.getPaddingBottom() - dp(55)
-      )
-    );
+    int[] origin = new int[2];
+    root.getLocationOnScreen(origin);
+    int first = origin[1] + root.getPaddingTop() + dp(8);
+    int last = origin[1] + root.getHeight() - root.getPaddingBottom() - dp(56);
+    int above = pos[1] - first - dp(12),
+      below = last - pos[1] - bar.getHeight() - dp(12);
+    int height = Math.max(dp(90), Math.max(above, below));
+    int top = above >= below ? first : pos[1] + bar.getHeight() + dp(12);
     livePreview = new PopupWindow(
       previewContent,
       Math.max(dp(200), body.getWidth() - dp(24)),
@@ -2036,6 +2171,161 @@ public final class MainActivity extends Activity {
     ) untrack(((ViewGroup) v).getChildAt(i));
   }
 
+  private View buildPageContent(String destination) {
+    LinearLayout originalBody = body,
+      originalNotifications = notificationList;
+    ScrollView originalScroll = pageScroll;
+    EditText originalSearch = search;
+    GridView originalGrid = libraryGrid;
+    AppAdapter originalAdapter = libraryAdapter;
+    TextView originalClock = clock,
+      originalDate = date,
+      originalBattery = batteryText,
+      originalProfile = profileInformation;
+    ProgressBar originalBar = batteryBar;
+    View originalWallpaperPreview = wallpaperPreview;
+    MediaController originalMedia = observedMedia;
+    MediaController.Callback originalCallback = mediaCallback;
+    String originalPage = page;
+    LinearLayout content = vertical();
+    try {
+      body = content;
+      page = destination;
+      pageScroll = null;
+      search = null;
+      libraryGrid = null;
+      libraryAdapter = null;
+      clock = null;
+      date = null;
+      batteryText = null;
+      batteryBar = null;
+      notificationList = null;
+      wallpaperPreview = null;
+      observedMedia = null;
+      mediaCallback = null;
+      switch (destination) {
+        case "library":
+          library();
+          break;
+        case "health":
+          health();
+          break;
+        case "control":
+          control();
+          break;
+        case "notifications":
+          notifications();
+          break;
+        case "recents":
+          recents();
+          break;
+        case "welcome":
+          welcome();
+          break;
+        case "recovery":
+          recovery();
+          break;
+        case "lock":
+          lockPreview();
+          break;
+        case "edit":
+          editHome();
+          break;
+        default:
+          if (destination.startsWith("settings")) settingsPage();
+          else home();
+      }
+      updateClock();
+      updateBattery();
+      return content;
+    } finally {
+      stopMedia();
+      body = originalBody;
+      page = originalPage;
+      notificationList = originalNotifications;
+      pageScroll = originalScroll;
+      search = originalSearch;
+      libraryGrid = originalGrid;
+      libraryAdapter = originalAdapter;
+      clock = originalClock;
+      date = originalDate;
+      batteryText = originalBattery;
+      batteryBar = originalBar;
+      wallpaperPreview = originalWallpaperPreview;
+      observedMedia = originalMedia;
+      mediaCallback = originalCallback;
+      profileInformation = originalProfile;
+    }
+  }
+
+  private void addPagePreview(String destination) {
+    final int width = Math.max(dp(200), body.getWidth());
+    final int height = Math.max(dp(300), body.getHeight());
+    FrameLayout stage = new FrameLayout(this) {
+      @Override
+      public boolean onInterceptTouchEvent(MotionEvent event) {
+        return true;
+      }
+
+      @Override
+      public boolean onTouchEvent(MotionEvent event) {
+        return true;
+      }
+    };
+    FrameLayout canvas = new FrameLayout(this);
+    canvas.setBackground(
+      new Glass.Wall(
+        base,
+        accent,
+        prefs.bool("custom_wall", false) ? wallImage : null,
+        prefs.bool("wall_fit", false),
+        prefs.bool("wall_tint", false) ? 50 : 0,
+        prefs.num("wall_opacity", 100),
+        profile.feature("background")
+      )
+    );
+    canvas.addView(
+      buildPageContent(destination),
+      new FrameLayout.LayoutParams(-1, -1)
+    );
+    stage.addView(canvas, new FrameLayout.LayoutParams(width, height));
+    stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+      float scale = Math.min((r - l) / (float) width, (b - t) / (float) height);
+      canvas.setPivotX(0);
+      canvas.setPivotY(0);
+      canvas.setScaleX(scale);
+      canvas.setScaleY(scale);
+      canvas.setTranslationX((r - l - width * scale) / 2);
+    });
+    previewContent.addView(stage, new LinearLayout.LayoutParams(-1, 0, 1));
+  }
+
+  private void showLayoutPreview(String name) {
+    endPreview();
+    activePreviewKey = name;
+    LinearLayout content = vertical();
+    content.setPadding(dp(12), dp(12), dp(12), dp(12));
+    previewContent = content;
+    AlertDialog dialog = new AlertDialog.Builder(this)
+      .setTitle(name)
+      .setView(content)
+      .setPositiveButton("Close", null)
+      .create();
+    dialog.setOnShowListener(d -> {
+      content.getLayoutParams().height = Math.max(
+        dp(260),
+        (body.getHeight() * 3) / 4
+      );
+      content.requestLayout();
+      fillPreview();
+    });
+    dialog.setOnDismissListener(d -> {
+      untrack(content);
+      if (previewContent == content) previewContent = null;
+    });
+    dialog.show();
+  }
+
   private void fillPreview() {
     if (previewContent == null) return;
     for (int i = 0; i < previewContent.getChildCount(); i++) untrack(
@@ -2052,62 +2342,48 @@ public final class MainActivity extends Activity {
       : activePreviewKey.toLowerCase(Locale.ROOT).contains("library")
         ? "library"
         : "home";
-    if (activePreviewKey.startsWith("Control")) {
-      LinearLayout row = horizontal();
-      for (int icon : new int[] {
-        R.drawable.ic_wifi,
-        R.drawable.ic_bluetooth,
-        R.drawable.ic_mobile,
-      }) {
-        ImageView image = new ImageView(this);
-        image.setImageResource(icon);
-        image.setImageTintList(ColorStateList.valueOf(accent));
-        image.setPadding(dp(8), dp(8), dp(8), dp(8));
-        decorate(image, 16);
-        row.addView(
-          image,
-          lp(
-            dp(prefs.num("control_icon", 38) + 24),
-            dp(prefs.num("control_icon", 38) + 24)
-          )
-        );
-        gap(row, prefs.num("control_spacing", 8));
+    String key = activePreviewKey.toLowerCase(Locale.ROOT);
+    if (key.contains("indicator") || key.contains("navigation")) {
+      LinearLayout originalRoot = root,
+        originalNav = nav;
+      LinearLayout previewRoot = vertical();
+      try {
+        root = previewRoot;
+        bottom();
+      } finally {
+        root = originalRoot;
+        nav = originalNav;
       }
-      add(previewContent, row, -2);
+      add(previewContent, previewRoot, dp(80));
+      add(
+        previewContent,
+        text(
+          "Launcher controls. Android manages device-wide navigation.",
+          12,
+          muted
+        ),
+        -2
+      );
       return;
     }
-    if (
-      activePreviewKey.toLowerCase(Locale.ROOT).contains("opacity") ||
-      activePreviewKey.toLowerCase(Locale.ROOT).contains("glass")
-    ) {
-      TextView panel = title("Your wallpaper and glass appearance", 18);
-      decorate(panel, 22);
-      add(previewContent, panel, dp(100));
-      applyLive();
+    if (key.startsWith("control")) {
+      addPagePreview("control");
       return;
     }
-    LauncherGrid grid = new LauncherGrid(
-      this,
-      prefs
-        .str(where.equals("home") ? "home_layout" : "layout", "grid")
-        .equals("honey"),
-      iconDp(where, 6),
-      prefs.num("label_size", 12),
-      dp(prefs.num("icon_spacing", 8))
-    );
-    List<AppCatalog.Entry> apps = new ArrayList<>();
-    for (String id : prefs.list(
-      where.equals("dock") ? "dock_apps" : "home_apps"
-    )) {
-      AppCatalog.Entry e = entry(id);
-      if (e != null) apps.add(e);
+    if (key.startsWith("recent")) {
+      addPagePreview("recents");
+      return;
     }
-    if (apps.isEmpty()) apps.addAll(
-      entries.subList(0, Math.min(6, entries.size()))
-    );
-    for (AppCatalog.Entry e : apps.subList(0, Math.min(9, apps.size())))
-      grid.addView(appIcon(e, where, false));
-    previewContent.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+    if (key.contains("library")) {
+      addPagePreview("library");
+      return;
+    }
+    if (key.contains("opacity") || key.contains("glass")) {
+      applyLiveNow();
+      addPagePreview("home");
+      return;
+    }
+    addPagePreview("home");
   }
 
   private void endPreview() {
@@ -2591,14 +2867,6 @@ public final class MainActivity extends Activity {
     }
     String category = page.substring("settings:".length());
     section(l, "Appearance");
-    settingToggle(
-      l,
-      "Show EaglePort logo",
-      "Show the approved eagle on Home",
-      "show_logo",
-      true,
-      false
-    );
     choice(
       l,
       "Theme",
@@ -2697,6 +2965,15 @@ public final class MainActivity extends Activity {
       }
     );
     section(l, "Application customization");
+    action(l, "Preview Home layout", "Real single-screen layout", () ->
+      showLayoutPreview("Home layout")
+    );
+    action(
+      l,
+      "Preview Library layout",
+      "Real installed applications and layout",
+      () -> showLayoutPreview("Library layout")
+    );
     settingSlider(l, "Global icon scale (%)", "icon_size", 65, 140, 100, false);
     settingSlider(l, "Home icon size (dp)", "home_icon", 36, 100, 64, false);
     settingSlider(
@@ -2916,6 +3193,21 @@ public final class MainActivity extends Activity {
         .show()
     );
     section(l, "Control Center");
+    action(
+      l,
+      "Preview Control Center",
+      "Actual controls and supported media",
+      () -> showLayoutPreview("Control Center layout")
+    );
+    settingSlider(
+      l,
+      "Control card height",
+      "control_card",
+      110,
+      180,
+      130,
+      false
+    );
     settingSlider(l, "Control icon size", "control_icon", 24, 64, 38, false);
     settingSlider(l, "Control spacing", "control_spacing", 0, 20, 8, false);
     settingSlider(l, "Control columns", "control_columns", 2, 4, 3, false);
@@ -2952,6 +3244,12 @@ public final class MainActivity extends Activity {
       false
     );
     section(l, "Recent Apps");
+    action(
+      l,
+      "Preview Recent Apps",
+      "Real history cards in the selected style",
+      () -> showLayoutPreview("Recent Apps layout")
+    );
     choice(
       l,
       "Recent Apps layout",
@@ -2986,6 +3284,23 @@ public final class MainActivity extends Activity {
       false
     );
     section(l, "Keyboard");
+    settingSlider(
+      l,
+      "Keyboard key text size",
+      "keyboard_key_size",
+      12,
+      24,
+      17,
+      false
+    );
+    settingToggle(
+      l,
+      "Keyboard sound",
+      "Use Android key-click feedback",
+      "keyboard_sound",
+      false,
+      false
+    );
     action(
       l,
       "Enable EaglePort Keyboard",
@@ -3129,27 +3444,8 @@ public final class MainActivity extends Activity {
       false
     );
 
-    add(
-      l,
-      text(
-        "Selected: " +
-          profile.selected +
-          " · effective: " +
-          profile.label() +
-          "\nCache: " +
-          profile.cacheKb() +
-          " KiB · wallpaper edge: " +
-          profile.wallpaperEdge() +
-          "px\nBlur supported: " +
-          profile.device.blur +
-          " · low RAM: " +
-          profile.device.lowRam +
-          "\nSafety reductions are temporary; your chosen preferences stay saved.",
-        14,
-        muted
-      ),
-      -2
-    );
+    profileInformation = text(profileDetails(), 14, muted);
+    add(l, profileInformation, -2);
     settingSlider(l, "Icon cache (KiB)", "cache_kb", 512, 16384, 4096, true);
     settingSlider(
       l,
@@ -3503,10 +3799,35 @@ public final class MainActivity extends Activity {
             selected.setText(labels[which] + "   ⌄");
             d.dismiss();
             if (live) applyLive();
+            if (key.equals("layout")) showLayoutPreview("Library layout");
+            else if (key.equals("home_layout")) showLayoutPreview(
+              "Home layout"
+            );
+            else if (key.equals("recent_layout")) showLayoutPreview(
+              "Recent Apps layout"
+            );
           }
         )
         .setNegativeButton("Cancel", null)
         .show()
+    );
+  }
+
+  private String profileDetails() {
+    return (
+      "Selected: " +
+      profile.selected +
+      " · effective: " +
+      profile.label() +
+      "\nCache: " +
+      profile.cacheKb() +
+      " KiB · wallpaper edge: " +
+      profile.wallpaperEdge() +
+      "px\nBlur supported: " +
+      profile.device.blur +
+      " · low RAM: " +
+      profile.device.lowRam +
+      "\nSafety reductions are temporary; your preferences stay saved."
     );
   }
 
@@ -3525,6 +3846,9 @@ public final class MainActivity extends Activity {
     int previousAccent = accent,
       previousForeground = foreground;
     colors();
+    if (profileInformation != null) profileInformation.setText(
+      profileDetails()
+    );
     applyWall();
     for (Map.Entry<View, Integer> item : surfaces.entrySet())
       item
@@ -3878,8 +4202,14 @@ public final class MainActivity extends Activity {
   private android.net.ConnectivityManager.NetworkCallback updateNetwork;
 
   private void automaticUpdates() {
-    ConnectivityManager connection=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
-    if(connection==null||connection.getActiveNetwork()==null||new Compatibility(this).batterySaver)return;
+    ConnectivityManager connection = (ConnectivityManager) getSystemService(
+      CONNECTIVITY_SERVICE
+    );
+    if (
+      connection == null ||
+      connection.getActiveNetwork() == null ||
+      new Compatibility(this).batterySaver
+    ) return;
 
     if (!prefs.bool("auto_updates", true)) return;
     long last = 0;
