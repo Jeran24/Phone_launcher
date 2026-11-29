@@ -132,13 +132,15 @@ def main():
     # Populate nine Home shortcuts from the real catalog using the application's
     # persistent component IDs captured in the library, not fictional app records.
     swipe(240,520,240,300);time.sleep(.5)
-    tap_library_entry()
+    tap('Search installed apps…');shell('input','text','Calendar');time.sleep(.4)
+    tap_library_entry('Calendar')
     launched=json.loads(saved_preference('history') or '[]')
     assert launched,'No installed-app launch was recorded'
     launched_package=launched[0].split('/')[0]
     assert launched_package in shell('dumpsys','activity','activities'), 'Recorded application did not enter Android activity history'
     results.append({'assertion':'real installed app launches and enters history','result':'pass','package':launched_package})
     open_home()
+    screen('02-home-before-recents')
     x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('03-recents')
     x1,y1,x2,y2=zone_bounds('Home');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
@@ -305,6 +307,7 @@ finally:
     (OUT/'assertions.json').write_text(json.dumps(results,indent=2))
     (OUT/'logcat.txt').write_text(shell('logcat','-d','-t','1000'))
     (OUT/'app-errors.txt').write_text(shell('logcat','-d','-s','AndroidRuntime:E','EaglePort:E'))
+    (OUT/'gestures.txt').write_text(shell('logcat','-d','-s','EaglePortGesture:D','*:S'))
     (OUT/'preferences.xml').write_bytes(adb('exec-out','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml',check=False))
     shell('uiautomator','dump','/sdcard/eagleport-final.xml')
     (OUT/'last-ui.xml').write_bytes(adb('exec-out','cat','/sdcard/eagleport-final.xml'))

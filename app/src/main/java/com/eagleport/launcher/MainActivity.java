@@ -863,12 +863,16 @@ public final class MainActivity extends Activity {
           WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()
         );
         android.graphics.Insets ime = insets.getInsets(WindowInsets.Type.ime());
+        android.graphics.Insets gestures = insets.getInsetsIgnoringVisibility(
+          WindowInsets.Type.systemGestures() |
+            WindowInsets.Type.mandatorySystemGestures()
+        );
         keyboardVisible = insets.isVisible(WindowInsets.Type.ime());
         root.setPadding(
           bars.left,
           bars.top,
           bars.right,
-          Math.max(bars.bottom, ime.bottom)
+          Math.max(Math.max(bars.bottom, gestures.bottom), ime.bottom)
         );
         nav.setVisibility(keyboardVisible ? View.GONE : View.VISIBLE);
         return insets;
@@ -1094,6 +1098,29 @@ public final class MainActivity extends Activity {
               (int) (((startX - xy[0]) * 3) / Math.max(1, nav.getWidth()))
             )
           );
+        if (
+          (getApplicationInfo().flags &
+            android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) !=
+          0
+        ) android.util.Log.d(
+          "EaglePortGesture",
+          "page=" +
+            page +
+            " down=" +
+            startX +
+            "," +
+            startY +
+            " nav=" +
+            xy[0] +
+            "," +
+            xy[1] +
+            "," +
+            nav.getWidth() +
+            "," +
+            nav.getHeight() +
+            " zone=" +
+            navZone
+        );
       }
     }
     if (velocity != null) velocity.addMovement(event);
