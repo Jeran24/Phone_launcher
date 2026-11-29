@@ -22,15 +22,15 @@ final class Prefs {
   }
 
   String str(String k, String d) {
-    return p.getString(k, d);
+    try{return p.getString(k,d);}catch(ClassCastException e){return d;}
   }
 
   boolean bool(String k, boolean d) {
-    return p.getBoolean(k, d);
+    try{return p.getBoolean(k,d);}catch(ClassCastException e){return d;}
   }
 
   int num(String k, int d) {
-    return p.getInt(k, d);
+    try{return p.getInt(k,d);}catch(ClassCastException e){return d;}
   }
 
   void put(String k, String v) {
@@ -74,7 +74,7 @@ final class Prefs {
   void restore(String json) throws org.json.JSONException {
     org.json.JSONObject root=new org.json.JSONObject(json);if(!"com.eagleport.launcher".equals(root.optString("applicationId")))throw new org.json.JSONException("Backup belongs to another application");
     org.json.JSONObject values=root.getJSONObject("settings");SharedPreferences.Editor e=p.edit();
-    for(java.util.Iterator<String> it=values.keys();it.hasNext();){String key=it.next();if(key.length()>80||key.startsWith("update_")||key.equals("startup_pending")||key.equals("schema"))continue;Object value=values.get(key);Object existing=p.getAll().get(key);if(existing!=null&&!existing.getClass().equals(value.getClass()))continue;if(existing==null && !(value instanceof String||value instanceof Boolean||value instanceof Integer))continue;if(value instanceof Boolean)e.putBoolean(key,(Boolean)value);else if(value instanceof Integer)e.putInt(key,(Integer)value);else if(value instanceof String)e.putString(key,(String)value);}
+    for(java.util.Iterator<String> it=values.keys();it.hasNext();){String key=it.next();if(key.length()>80||key.startsWith("update_")||key.equals("startup_pending")||key.equals("schema"))continue;Object value=values.get(key);Object existing=p.getAll().get(key);if(existing!=null&&!existing.getClass().equals(value.getClass()))continue;if(existing==null && !(value instanceof String||value instanceof Boolean||value instanceof Integer))continue;if(value instanceof Boolean)e.putBoolean(key,(Boolean)value);else if(value instanceof Integer){int n=(Integer)value;if(!key.equals("accent")&&(n<0||n>16384))continue;if(key.equals("control_columns"))n=Math.max(2,Math.min(4,n));if(key.equals("columns"))n=Math.max(2,Math.min(8,n));e.putInt(key,n);}else if(value instanceof String)e.putString(key,(String)value);}
     e.putInt("schema",2).apply();new PrefsHolder(this).migrate();
   }
   private static final class PrefsHolder {final Prefs prefs;PrefsHolder(Prefs p){prefs=p;}void migrate(){java.util.List<String> home=prefs.list("home_apps");if(home.size()>9){prefs.list("home_apps_archive",home);prefs.list("home_apps",home.subList(0,9));}prefs.put("performance",Compatibility.normalize(prefs.str("performance","auto")));prefs.put("schema",3);}}
