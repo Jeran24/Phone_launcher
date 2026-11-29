@@ -697,7 +697,6 @@ public final class MainActivity extends Activity {
       scene.addView(wallpaperView, new FrameLayout.LayoutParams(-1, -1));
       scene.addView(root, new FrameLayout.LayoutParams(-1, -1));
       applyWall();
-      setContentView(scene);
       switch (page) {
         case "library":
           library();
@@ -735,6 +734,7 @@ public final class MainActivity extends Activity {
       }
       bottom();
       retintControls(root);
+      setContentView(scene);
       applyInsets();
       updateClock();
       updateBattery();
