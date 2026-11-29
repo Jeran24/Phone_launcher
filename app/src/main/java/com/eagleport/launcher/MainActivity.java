@@ -391,8 +391,8 @@ public final class MainActivity extends Activity {
         accent,
         dp(radius),
         profile.lite ? 96 : prefs.num("glass_alpha", 72),
-        prefs.num("glass_border", 62),
-        profile.feature("glass"));
+        prefs.bool("feature_glow",true)?prefs.num("glass_border", 62):15,
+        profile.feature("glass") && prefs.bool("feature_reflections",true));
   }
 
   private void decorate(View view, int radius) {
@@ -507,14 +507,14 @@ public final class MainActivity extends Activity {
               profile.feature("background")));
       if (Build.VERSION.SDK_INT >= 31)
         wallpaperView.setRenderEffect(
-            profile.feature("blur")
-                ? RenderEffect.createBlurEffect(dp(7), dp(7), Shader.TileMode.CLAMP)
+            profile.feature("blur") && !prefs.str("blur_quality","medium").equals("off")
+                ? RenderEffect.createBlurEffect(dp(prefs.str("blur_quality","medium").equals("low")?3:prefs.str("blur_quality","medium").equals("high")?12:7), dp(prefs.str("blur_quality","medium").equals("low")?3:prefs.str("blur_quality","medium").equals("high")?12:7), Shader.TileMode.CLAMP)
                 : null);
     }
   }
 
   private boolean animations() {
-    return profile.feature("animations")
+    return !prefs.str("animation_quality","standard").equals("off") && profile.feature("animations")
         && Settings.Global.getFloat(
                 getContentResolver(), Settings.Global.ANIMATOR_DURATION_SCALE, 1f)
             > 0;
@@ -877,7 +877,7 @@ public final class MainActivity extends Activity {
   private boolean weatherLoading;
   private void refreshWeather(TextView label){
     String coords=prefs.str("weather_coordinates","");if(coords.isEmpty()||weatherLoading)return;long checked=0;try{checked=Long.parseLong(prefs.str("weather_checked","0"));}catch(NumberFormatException ignored){}
-    if(System.currentTimeMillis()-checked<(profile.lite?120:60)*60*1000L)return;
+    if(System.currentTimeMillis()-checked<Math.max(profile.lite?120:15,prefs.num("weather_refresh",60))*60*1000L)return;
     weatherLoading=true;prefs.put("weather_checked",Long.toString(System.currentTimeMillis()));
     worker.execute(()->{try{String[] parts=coords.split(",");double lat=Double.parseDouble(parts[0]),lon=Double.parseDouble(parts[1]);String url="https://api.open-meteo.com/v1/forecast?latitude="+lat+"&longitude="+lon+"&current=temperature_2m,weather_code";org.json.JSONObject result=new org.json.JSONObject(new String(UpdateRepository.request(url,262144),java.nio.charset.StandardCharsets.UTF_8)).getJSONObject("current");String value=result.getDouble("temperature_2m")+"°C · updated "+result.optString("time")+" · Open-Meteo";prefs.put("weather_reading",value);ui.post(()->{if(alive&&label.isAttachedToWindow())label.setText(value);});}catch(Exception ignored){}finally{weatherLoading=false;}});
   }
@@ -943,6 +943,7 @@ public final class MainActivity extends Activity {
     image.setScaleType(ImageView.ScaleType.FIT_CENTER);
     image.setPadding(dp(7), dp(7), dp(7), dp(7));
     decorate(image, size / 4);
+    if(!prefs.bool("feature_icon_effects",true)){surfaces.remove(image);image.setBackground(Glass.panel(base,accent,dp(size/4),96,15,false));}
     if (honey) image.setClipToOutline(true);
     cell.addView(image, lp(dp(size), dp(size)));
     TextView label = text(entry.label, prefs.num("label_size", 12), foreground);
@@ -1728,7 +1729,7 @@ public final class MainActivity extends Activity {
       add(c,button("Remove from history",()->{List<String> saved=prefs.list("history");saved.remove(id);prefs.list("history",saved);redraw();}),dp(48));
       c.setOnClickListener(v->launch(e));c.setContentDescription("Reopen "+e.label);
       if(compact){if(gridRow==null || gridRow.getChildCount()==2){gridRow=horizontal();add(cards,gridRow,-2);}LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-2,1);cp.setMargins(dp(3),dp(3),dp(3),dp(3));gridRow.addView(c,cp);}
-      else {LinearLayout.LayoutParams cp=lp(horizontal?dp(Math.min(prefs.num("recent_size",240),widthDp()-60)):-1,-2);int gap=prefs.num("recent_spacing",12);cp.setMargins(layered?dp((valid.size()%3)*5):0,layered&&valid.size()>1?-dp(20):dp(gap),horizontal?dp(gap):0,0);cards.addView(c,cp);}
+      else {LinearLayout.LayoutParams cp=lp(horizontal?dp(Math.min(prefs.num("recent_size",240),widthDp()-60)):-1,-2);int gap=prefs.num("recent_spacing",12);cp.setMargins(layered?dp((valid.size()%3)*5):0,layered&&prefs.bool("feature_perspective",true)&&valid.size()>1?-dp(20):dp(gap),horizontal?dp(gap):0,0);cards.addView(c,cp);}
     }
     if(loaded && !valid.equals(prefs.list("history")))prefs.list("history",valid);
     if(valid.isEmpty())add(cards,text("Applications you launch with EaglePort appear here.",16,muted),dp(100));
@@ -1852,13 +1853,6 @@ public final class MainActivity extends Activity {
           go("welcome");
         });
     section(l, "Performance");
-    settingToggle(
-        l,
-        "Automatic hardware adaptation",
-        "Safety reductions preserve your selected profile",
-        "adaptive",
-        true,
-        true);
     choice(
         l,
         "Performance profile",
@@ -1990,6 +1984,14 @@ public final class MainActivity extends Activity {
     add(l,text(prefs.str("update_result","No update check recorded yet"),12,muted),-2);
     action(l,"Android navigation settings","System-wide navigation remains controlled by Android",()->{Intent system=new Intent("android.settings.GESTURE_SETTINGS");if(!Compatibility.resolves(this,system))system=new Intent(Settings.ACTION_SETTINGS);open(system);});
     section(l,"Performance dashboard");
+    choice(l,"Blur quality","blur_quality",new String[]{"off","low","medium","high"},new String[]{"Off","Low","Medium","High"},true);
+    settingToggle(l,"Glass reflections","Custom rendering detail","feature_reflections",true,true);
+    settingToggle(l,"Border glow","Illuminated edges","feature_glow",true,true);
+    settingToggle(l,"Icon effects","Glass icon containers","feature_icon_effects",true,true);
+    settingToggle(l,"Recent perspective","Layered card offsets","feature_perspective",true,false);
+    choice(l,"Animation quality","animation_quality",new String[]{"off","reduced","standard","enhanced"},new String[]{"Off","Reduced","Standard","Enhanced"},true);
+    settingSlider(l,"Weather refresh (minutes)","weather_refresh",15,240,60,false);
+
     add(l,text("Selected: "+profile.selected+" · effective: "+profile.label()+"\nCache: "+profile.cacheKb()+" KiB · wallpaper edge: "+profile.wallpaperEdge()+"px\nBlur supported: "+profile.device.blur+" · low RAM: "+profile.device.lowRam+"\nSafety reductions are temporary; your chosen preferences stay saved.",14,muted),-2);
     settingSlider(l,"Icon cache (KiB)","cache_kb",512,16384,4096,true);
     settingSlider(l,"Wallpaper resolution edge","wallpaper_edge",480,2560,1280,true);
