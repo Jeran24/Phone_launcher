@@ -651,6 +651,7 @@ public final class MainActivity extends Activity {
 
   private void render(String next) {
     if (!alive) return;
+    gestureDebug("render begin " + next);
     clearIncomingPage();
     if (getCurrentFocus() instanceof EditText) {
       InputMethodManager ime = (InputMethodManager) getSystemService(
@@ -757,6 +758,14 @@ public final class MainActivity extends Activity {
       settledGesture = false;
       ui.removeCallbacks(stable);
       ui.postDelayed(stable, 1200);
+      gestureDebug(
+        "render end " +
+          page +
+          " root=" +
+          System.identityHashCode(root) +
+          " nav=" +
+          System.identityHashCode(nav)
+      );
     } catch (RuntimeException e) {
       android.util.Log.e("EaglePort", "Render failed", e);
       fallback();
@@ -955,7 +964,7 @@ public final class MainActivity extends Activity {
 
   private void clearIncomingPage() {
     if (body != null) {
-      body.animate().cancel();
+      body.animate().withEndAction(null).cancel();
       body.setTranslationX(0);
       body.setTranslationY(0);
       body.setAlpha(1);
@@ -1014,6 +1023,8 @@ public final class MainActivity extends Activity {
   }
 
   private void settleGesture(String action) {
+    final LinearLayout source = body;
+    final View destinationView = incomingPage;
     if (action == null) {
       if (animations()) {
         body
@@ -1022,7 +1033,9 @@ public final class MainActivity extends Activity {
           .translationY(0)
           .alpha(1)
           .setDuration(140)
-          .withEndAction(this::clearIncomingPage)
+          .withEndAction(() -> {
+            if (body == source) clearIncomingPage();
+          })
           .start();
       } else clearIncomingPage();
       return;
@@ -1053,6 +1066,7 @@ public final class MainActivity extends Activity {
       .translationY(horizontal ? 0 : edge)
       .setDuration(120)
       .withEndAction(() -> {
+        if (body != source || incomingPage != destinationView) return;
         clearIncomingPage();
         settledGesture = true;
         go(action);
@@ -1063,12 +1077,32 @@ public final class MainActivity extends Activity {
   private String pendingGesture;
   private VelocityTracker velocity;
 
+  private void gestureDebug(String message) {
+    if (
+      (getApplicationInfo().flags &
+        android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) !=
+      0
+    ) android.util.Log.d("EaglePortGesture", message);
+  }
+
   @Override
   public boolean dispatchTouchEvent(MotionEvent event) {
     if (root == null) return super.dispatchTouchEvent(event);
     int action = event.getActionMasked();
     if (action == MotionEvent.ACTION_DOWN) {
-      clearIncomingPage();
+      if (incomingClip != null) clearIncomingPage();
+      gestureDebug(
+        "touch root=" +
+          System.identityHashCode(root) +
+          " nav=" +
+          System.identityHashCode(nav) +
+          " rootSize=" +
+          root.getWidth() +
+          "," +
+          root.getHeight() +
+          " attached=" +
+          root.isAttachedToWindow()
+      );
       if (velocity != null) velocity.recycle();
       velocity = VelocityTracker.obtain();
       startX = event.getRawX();
@@ -1656,6 +1690,7 @@ public final class MainActivity extends Activity {
   }
 
   private void launch(AppCatalog.Entry e) {
+    gestureDebug("application click");
     ComponentName component = ComponentName.unflattenFromString(e.id);
     if (component == null) return;
     try {
@@ -1676,6 +1711,9 @@ public final class MainActivity extends Activity {
       );
       prefs.list("history", history);
     } catch (RuntimeException ex) {
+      gestureDebug(
+        "application launch failed " + ex.getClass().getSimpleName()
+      );
       toast("This application is unavailable");
       scanApps();
     }
