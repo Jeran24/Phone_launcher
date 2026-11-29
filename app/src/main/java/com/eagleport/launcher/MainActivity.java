@@ -162,6 +162,7 @@ public final class MainActivity extends Activity {
 
   @Override
   protected void onPause() {
+    endPreview();
     resumed = false;
     unregisterReceiver(deviceReceiver);
     unregisterReceiver(packageReceiver);
@@ -1390,6 +1391,10 @@ public final class MainActivity extends Activity {
     l.addView(dismiss, dismissParams);
   }
 
+  private String activePreviewKey;
+  private PopupWindow livePreview;
+  private LinearLayout previewContent;
+  private final Map<View,Float> previewAlphas=new IdentityHashMap<>();
   private void sliderControl(
       LinearLayout parent, String name, int min, int max, int current, IntConsumer change) {
     TextView label = text(name + "  " + current, 12, muted);
@@ -1412,14 +1417,38 @@ public final class MainActivity extends Activity {
             if (fromUser) {
               label.setText(name + "  " + (value + min));
               change.accept(value + min);
+              if(livePreview!=null)fillPreview();
             }
           }
 
-          public void onStartTrackingTouch(SeekBar bar) {}
+          public void onStartTrackingTouch(SeekBar bar) {
+            if(page.startsWith("settings:") && previewKey(name)!=null)beginPreview(bar,name);
+          }
 
-          public void onStopTrackingTouch(SeekBar bar) {}
+          public void onStopTrackingTouch(SeekBar bar) {endPreview();}
         });
   }
+
+  private String previewKey(String name){String n=name.toLowerCase(Locale.ROOT);return n.contains("icon")||n.contains("label")||n.contains("spacing")||n.contains("card")||n.contains("opacity")||n.contains("indicator")||n.contains("glass")?name:null;}
+  private void beginPreview(SeekBar bar,String name){
+    endPreview();activePreviewKey=name;
+    if(pageScroll!=null){ViewGroup settings=(ViewGroup)pageScroll.getChildAt(0);for(int i=0;i<settings.getChildCount();i++){View c=settings.getChildAt(i);if(!isAncestor(c,bar)){previewAlphas.put(c,c.getAlpha());c.setAlpha(0);}}}
+    previewContent=vertical();previewContent.setPadding(dp(12),dp(10),dp(12),dp(10));previewContent.setBackground(panel(22));
+    int[] pos=new int[2];bar.getLocationOnScreen(pos);int height=dp(240);int top=pos[1]>root.getHeight()/2?root.getPaddingTop()+dp(10):pos[1]+dp(60);
+    height=Math.max(dp(100),Math.min(height,root.getHeight()-top-root.getPaddingBottom()-dp(55)));
+    livePreview=new PopupWindow(previewContent,Math.max(dp(200),body.getWidth()-dp(24)),height,false);livePreview.setTouchable(false);livePreview.setClippingEnabled(true);livePreview.showAtLocation(root,Gravity.TOP|Gravity.CENTER_HORIZONTAL,0,Math.max(root.getPaddingTop(),top));fillPreview();
+  }
+  private boolean isAncestor(View parent,View child){for(View v=child;v!=null;){if(v==parent)return true;android.view.ViewParent p=v.getParent();v=p instanceof View?(View)p:null;}return false;}
+  private void fillPreview(){
+    if(previewContent==null)return;previewContent.removeAllViews();add(previewContent,title(activePreviewKey+" · live preview",14),dp(30));
+    String where=activePreviewKey.toLowerCase(Locale.ROOT).contains("dock")?"dock":activePreviewKey.toLowerCase(Locale.ROOT).contains("library")?"library":"home";
+    if(activePreviewKey.startsWith("Control")){LinearLayout row=horizontal();for(int icon:new int[]{R.drawable.ic_wifi,R.drawable.ic_bluetooth,R.drawable.ic_mobile}){ImageView image=new ImageView(this);image.setImageResource(icon);image.setImageTintList(ColorStateList.valueOf(accent));image.setPadding(dp(8),dp(8),dp(8),dp(8));decorate(image,16);row.addView(image,lp(dp(prefs.num("control_icon",38)+24),dp(prefs.num("control_icon",38)+24)));gap(row,prefs.num("control_spacing",8));}add(previewContent,row,-2);return;}
+    if(activePreviewKey.toLowerCase(Locale.ROOT).contains("opacity")||activePreviewKey.toLowerCase(Locale.ROOT).contains("glass")){TextView panel=title("Your wallpaper and glass appearance",18);decorate(panel,22);add(previewContent,panel,dp(100));applyLive();return;}
+    LauncherGrid grid=new LauncherGrid(this,prefs.str(where.equals("home")?"home_layout":"layout","grid").equals("honey"),iconDp(where,6),prefs.num("label_size",12),dp(prefs.num("icon_spacing",8)));
+    List<AppCatalog.Entry> apps=new ArrayList<>();for(String id:prefs.list(where.equals("dock")?"dock_apps":"home_apps")){AppCatalog.Entry e=entry(id);if(e!=null)apps.add(e);}if(apps.isEmpty())apps.addAll(entries.subList(0,Math.min(6,entries.size())));
+    for(AppCatalog.Entry e:apps.subList(0,Math.min(9,apps.size())))grid.addView(appIcon(e,where,false));previewContent.addView(grid,new LinearLayout.LayoutParams(-1,0,1));
+  }
+  private void endPreview(){if(livePreview!=null)livePreview.dismiss();livePreview=null;previewContent=null;for(Map.Entry<View,Float> e:previewAlphas.entrySet())e.getKey().setAlpha(e.getValue());previewAlphas.clear();}
 
   private void mediaCard(LinearLayout parent) {
     LinearLayout c = card(parent);
@@ -2121,40 +2150,19 @@ public final class MainActivity extends Activity {
   }
 
   private void accentPicker() {
-    EditText input = new EditText(this);
-    input.setSingleLine(true);
-    input.setHint("#00DCFF");
-    input.setText(String.format(Locale.US, "#%06X", accent & 0xffffff));
-    input.setPadding(dp(24), dp(16), dp(24), dp(16));
-    AlertDialog dialog =
-        new AlertDialog.Builder(this)
-            .setTitle("Accent color")
-            .setView(input)
-            .setNegativeButton("Cancel", null)
-            .setNeutralButton(
-                "Theme default",
-                (d, w) -> {
-                  prefs.put("accent", 0);
-                  applyLive();
-                })
-            .setPositiveButton("Apply", null)
-            .create();
-    dialog.setOnShowListener(
-        d ->
-            dialog
-                .getButton(AlertDialog.BUTTON_POSITIVE)
-                .setOnClickListener(
-                    v -> {
-                      String color = input.getText().toString().trim();
-                      if (!color.matches("#[0-9a-fA-F]{6}")) {
-                        input.setError("Use #RRGGBB");
-                        return;
-                      }
-                      prefs.put("accent", Color.parseColor(color));
-                      dialog.dismiss();
-                      applyLive();
-                    }));
-    dialog.show();
+    final int original=prefs.num("accent",0);final int[] selected={accent};final boolean[] applied={false},updating={false};
+    LinearLayout content=vertical();content.setPadding(dp(20),dp(10),dp(20),dp(10));
+    EditText hex=new EditText(this);hex.setSingleLine(true);hex.setText(String.format(Locale.US,"#%06X",accent&0xffffff));
+    TextView sample=title("Selected color",16);sample.setPadding(dp(12),dp(12),dp(12),dp(12));
+    java.util.function.IntConsumer preview=color->{selected[0]=color;sample.setBackgroundColor(color);sample.setTextColor(Color.luminance(color)>.45?Color.BLACK:Color.WHITE);if(!updating[0]){updating[0]=true;hex.setText(String.format(Locale.US,"#%06X",color&0xffffff));updating[0]=false;}prefs.put("accent",color);applyLive();};
+    ColorSquare square=new ColorSquare(this,accent,preview);add(content,square,dp(180));
+    sliderControl(content,"Hue",0,359,(int)square.hsv[0],v->square.hue(v));
+    add(content,sample,dp(48));add(content,hex,dp(48));
+    hex.addTextChangedListener(new TextWatcher(){public void beforeTextChanged(CharSequence s,int a,int c,int d){}public void onTextChanged(CharSequence s,int a,int b,int c){if(updating[0])return;String value=s.toString();if(value.matches("#[0-9a-fA-F]{6}")){updating[0]=true;int color=Color.parseColor(value);square.color(color);preview.accept(color);updating[0]=false;}}public void afterTextChanged(Editable e){}});
+    LinearLayout presets=horizontal();for(int color:new int[]{0xff00dcff,0xff18e2aa,0xffa78bfa,0xffffb43b,0xffee6ba8}){TextView swatch=button("●",()->{square.color(color);preview.accept(color);});swatch.setTextColor(color);presets.addView(swatch,new LinearLayout.LayoutParams(0,dp(48),1));}add(content,presets,-2);
+    for(String recent:prefs.list("recent_colors"))try{int color=Color.parseColor(recent);add(content,button(recent,()->{square.color(color);preview.accept(color);}),dp(40));}catch(IllegalArgumentException ignored){}
+    AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Accent color").setView(content).setNegativeButton("Cancel",null).setNeutralButton("Reset",(d,w)->{applied[0]=true;prefs.put("accent",0);applyLive();}).setPositiveButton("Apply",(d,w)->{applied[0]=true;prefs.put("accent",selected[0]);List<String> recent=prefs.list("recent_colors");String value=String.format(Locale.US,"#%06X",selected[0]&0xffffff);recent.remove(value);recent.add(0,value);prefs.list("recent_colors",recent.subList(0,Math.min(4,recent.size())));applyLive();}).create();
+    dialog.setOnDismissListener(d->{if(!applied[0]){prefs.put("accent",original);applyLive();}});dialog.show();
   }
 
   private void pickWallpaper() {
