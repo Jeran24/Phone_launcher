@@ -83,6 +83,40 @@ final class PerformanceProfile {
           : 1280;
   }
 
+  int glassQuality() {
+    int limit = lite
+      ? 0
+      : name.equals("quality") || name.equals("custom")
+        ? 2
+        : 1;
+    return Math.min(limit, quality(prefs.str("glass_quality", "high")));
+  }
+
+  int gradientQuality() {
+    return Math.min(
+      glassQuality(),
+      quality(prefs.str("gradient_quality", "high"))
+    );
+  }
+
+  int shadowDp() {
+    int limit = lite
+      ? 0
+      : name.equals("quality") || name.equals("custom")
+        ? 3
+        : 1;
+    return Math.min(
+      limit,
+      quality(prefs.str("shadow_quality", "low")) == 2
+        ? 3
+        : quality(prefs.str("shadow_quality", "low"))
+    );
+  }
+
+  private static int quality(String value) {
+    return value.equals("off") ? 0 : value.equals("low") ? 1 : 2;
+  }
+
   String label() {
     int i = java.util.Arrays.asList(Compatibility.profiles()).indexOf(name);
     return i < 0 ? "Balanced" : Compatibility.labels()[i];

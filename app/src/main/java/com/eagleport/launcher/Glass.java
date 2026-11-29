@@ -31,14 +31,42 @@ final class Glass {
     int border,
     boolean effects
   ) {
-    return new Panel(base, accent, radius, opacity, border, effects);
+    return panel(
+      base,
+      accent,
+      radius,
+      opacity,
+      border,
+      effects,
+      effects ? 2 : 1
+    );
+  }
+
+  static Drawable panel(
+    int base,
+    int accent,
+    float radius,
+    int opacity,
+    int border,
+    boolean effects,
+    int complexity
+  ) {
+    return new Panel(
+      base,
+      accent,
+      radius,
+      opacity,
+      border,
+      effects,
+      complexity
+    );
   }
 
   /** Lightweight layered gradients produce the reference's bright glass rim. */
   static final class Panel extends Drawable {
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final int base, accent, opacity, border;
+    private final int base, accent, opacity, border, complexity;
     private final float radius;
     private final boolean effects;
 
@@ -48,7 +76,8 @@ final class Glass {
       float radius,
       int opacity,
       int border,
-      boolean effects
+      boolean effects,
+      int complexity
     ) {
       this.base = base;
       this.accent = accent;
@@ -56,6 +85,7 @@ final class Glass {
       this.opacity = opacity;
       this.border = border;
       this.effects = effects;
+      this.complexity = complexity;
     }
 
     private final RectF bounds = new RectF();
@@ -72,34 +102,40 @@ final class Glass {
       clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
       int a = Math.round(opacity * 2.55f),
         edge = Math.round(border * 2.55f);
-      fill = new LinearGradient(
-        bounds.left,
-        bounds.top,
-        bounds.right,
-        bounds.bottom,
-        new int[] {
-          alpha(blend(base, Color.WHITE, effects ? .32f : .09f), a),
-          alpha(blend(base, accent, .21f), a),
-          alpha(blend(base, accent, .1f), Math.min(255, a + 25)),
-        },
-        new float[] { 0, .45f, 1 },
-        Shader.TileMode.CLAMP
-      );
-      line = new LinearGradient(
-        bounds.left,
-        bounds.top,
-        bounds.right,
-        bounds.bottom,
-        new int[] {
-          alpha(Color.WHITE, edge),
-          alpha(accent, edge),
-          alpha(Color.WHITE, edge / 2),
-          alpha(accent, edge),
-        },
-        null,
-        Shader.TileMode.CLAMP
-      );
-      if (effects) {
+      fill =
+        complexity == 0
+          ? null
+          : new LinearGradient(
+              bounds.left,
+              bounds.top,
+              bounds.right,
+              bounds.bottom,
+              new int[] {
+                alpha(blend(base, Color.WHITE, effects ? .32f : .09f), a),
+                alpha(blend(base, accent, .21f), a),
+                alpha(blend(base, accent, .1f), Math.min(255, a + 25)),
+              },
+              new float[] { 0, .45f, 1 },
+              Shader.TileMode.CLAMP
+            );
+      line =
+        complexity < 2
+          ? null
+          : new LinearGradient(
+              bounds.left,
+              bounds.top,
+              bounds.right,
+              bounds.bottom,
+              new int[] {
+                alpha(Color.WHITE, edge),
+                alpha(accent, edge),
+                alpha(Color.WHITE, edge / 2),
+                alpha(accent, edge),
+              },
+              null,
+              Shader.TileMode.CLAMP
+            );
+      if (effects && complexity == 2) {
         shine = new RadialGradient(
           bounds.left + w * .05f,
           bounds.top,
@@ -129,13 +165,17 @@ final class Glass {
 
     @Override
     public void draw(Canvas canvas) {
-      if (fill == null) return;
+      if (bounds.width() <= 0 || bounds.height() <= 0) return;
       canvas.save();
       canvas.clipPath(clip);
       paint.setStyle(Paint.Style.FILL);
+      paint.setColor(Color.WHITE);
       paint.setShader(fill);
+      if (fill == null) paint.setColor(
+        alpha(base, Math.round(opacity * 2.55f))
+      );
       canvas.drawRect(bounds, paint);
-      if (effects) {
+      if (effects && complexity == 2) {
         paint.setShader(shine);
         canvas.drawRect(bounds, paint);
         paint.setShader(corner);
@@ -146,7 +186,11 @@ final class Glass {
       canvas.restore();
       paint.setStyle(Paint.Style.STROKE);
       paint.setStrokeWidth(Math.max(1, radius / 18));
+      paint.setColor(Color.WHITE);
       paint.setShader(line);
+      if (line == null) paint.setColor(
+        alpha(accent, Math.round(border * 2.55f))
+      );
       canvas.drawRoundRect(bounds, radius, radius, paint);
       paint.setShader(null);
       paint.setStyle(Paint.Style.FILL);
@@ -176,6 +220,10 @@ final class Glass {
     final boolean fit, effects;
     final int tint, opacity;
     final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private Shader background, highlight;
+    private final Path[] waves = new Path[3];
+    private final Shader[] waveFills = new Shader[3];
+    private final RectF photoBounds = new RectF();
 
     Wall(int b, int a, Bitmap i, boolean f, int t, int o, boolean fx) {
       base = b;
@@ -188,44 +236,33 @@ final class Glass {
     }
 
     @Override
-    public void draw(Canvas c) {
-      Rect r = getBounds();
-      float w = r.width(),
-        h = r.height();
+    protected void onBoundsChange(Rect bounds) {
+      float w = bounds.width(),
+        h = bounds.height();
       if (w <= 0 || h <= 0) return;
-      c.save();
-      c.translate(r.left, r.top);
-      c.clipRect(0, 0, w, h);
-      p.setShader(
-        new LinearGradient(
-          0,
-          0,
-          w,
-          h,
-          new int[] {
-            blend(base, accent, .18f),
-            base,
-            blend(base, accent, .32f),
-          },
+      background = new LinearGradient(
+        0,
+        0,
+        w,
+        h,
+        new int[] {
+          blend(base, accent, .18f),
+          base,
+          blend(base, accent, .32f),
+        },
+        null,
+        Shader.TileMode.CLAMP
+      );
+      if (effects) {
+        highlight = new RadialGradient(
+          w * .75f,
+          h * .38f,
+          w * .95f,
+          new int[] { alpha(accent, 85), alpha(accent, 0) },
           null,
           Shader.TileMode.CLAMP
-        )
-      );
-      c.drawRect(0, 0, w, h, p);
-      if (effects) {
-        p.setShader(
-          new RadialGradient(
-            w * .75f,
-            h * .38f,
-            w * .95f,
-            new int[] { alpha(accent, 85), alpha(accent, 0) },
-            null,
-            Shader.TileMode.CLAMP
-          )
         );
-        c.drawRect(0, 0, w, h, p);
-        p.setShader(null);
-        for (int i = 0; i < 3; i++) {
+        for (int i = 0; i < waves.length; i++) {
           float offset = i * h * .25f;
           Path wave = new Path();
           wave.moveTo(-w * .25f, h * .64f + offset);
@@ -240,44 +277,70 @@ final class Glass {
           wave.lineTo(w * 1.2f, h * 1.4f);
           wave.lineTo(-w * .25f, h * 1.4f);
           wave.close();
-          p.setShader(
-            new LinearGradient(
-              0,
-              h * .35f + offset,
-              w,
-              h * .8f + offset,
-              new int[] {
-                alpha(accent, 100),
-                alpha(blend(base, accent, .4f), 200),
-                alpha(base, 240),
-              },
-              null,
-              Shader.TileMode.CLAMP
-            )
+          waves[i] = wave;
+          waveFills[i] = new LinearGradient(
+            0,
+            h * .35f + offset,
+            w,
+            h * .8f + offset,
+            new int[] {
+              alpha(accent, 100),
+              alpha(blend(base, accent, .4f), 200),
+              alpha(base, 240),
+            },
+            null,
+            Shader.TileMode.CLAMP
           );
-          c.drawPath(wave, p);
+        }
+      }
+      if (image != null && !image.isRecycled()) {
+        float scale = fit
+          ? Math.min(w / image.getWidth(), h / image.getHeight())
+          : Math.max(w / image.getWidth(), h / image.getHeight());
+        float x = (w - image.getWidth() * scale) / 2,
+          y = (h - image.getHeight() * scale) / 2;
+        photoBounds.set(
+          x,
+          y,
+          x + image.getWidth() * scale,
+          y + image.getHeight() * scale
+        );
+      }
+    }
+
+    @Override
+    public void draw(Canvas c) {
+      Rect r = getBounds();
+      float w = r.width(),
+        h = r.height();
+      if (w <= 0 || h <= 0 || background == null) return;
+      c.save();
+      c.translate(r.left, r.top);
+      c.clipRect(0, 0, w, h);
+      p.setStyle(Paint.Style.FILL);
+      p.setColor(Color.WHITE);
+      p.setShader(background);
+      c.drawRect(0, 0, w, h, p);
+      if (effects) {
+        p.setShader(highlight);
+        c.drawRect(0, 0, w, h, p);
+        for (int i = 0; i < waves.length; i++) {
+          p.setColor(Color.WHITE);
+          p.setShader(waveFills[i]);
+          c.drawPath(waves[i], p);
           p.setShader(null);
           p.setStyle(Paint.Style.STROKE);
           p.setColor(alpha(accent, 115));
           p.setStrokeWidth(1.5f);
-          c.drawPath(wave, p);
+          c.drawPath(waves[i], p);
           p.setStyle(Paint.Style.FILL);
         }
       }
       if (image != null && !image.isRecycled()) {
         p.setShader(null);
+        p.setColor(Color.WHITE);
         p.setAlpha(Math.round(opacity * 2.55f));
-        float s = fit
-          ? Math.min(w / image.getWidth(), h / image.getHeight())
-          : Math.max(w / image.getWidth(), h / image.getHeight());
-        float x = (w - image.getWidth() * s) / 2,
-          y = (h - image.getHeight() * s) / 2;
-        c.drawBitmap(
-          image,
-          null,
-          new RectF(x, y, x + image.getWidth() * s, y + image.getHeight() * s),
-          p
-        );
+        c.drawBitmap(image, null, photoBounds, p);
         p.setAlpha(255);
         if (tint > 0) {
           p.setColor(alpha(accent, Math.round((tint * opacity) / 100f)));

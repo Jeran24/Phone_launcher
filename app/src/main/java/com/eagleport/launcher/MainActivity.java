@@ -462,7 +462,8 @@ public final class MainActivity extends Activity {
       dp(radius),
       profile.lite ? 96 : prefs.num("glass_alpha", 72),
       prefs.bool("feature_glow", true) ? prefs.num("glass_border", 62) : 15,
-      profile.feature("glass") && prefs.bool("feature_reflections", true)
+      profile.glassQuality() == 2 && prefs.bool("feature_reflections", true),
+      profile.gradientQuality()
     );
   }
 
@@ -472,7 +473,7 @@ public final class MainActivity extends Activity {
       radius
     );
     view.setBackground(panel(radius));
-    if (profile.name.equals("rich")) view.setElevation(dp(3));
+    view.setElevation(dp(profile.shadowDp()));
   }
 
   private TextView button(String label, Runnable action) {
@@ -3399,6 +3400,39 @@ public final class MainActivity extends Activity {
       }
     );
     section(l, "Performance dashboard");
+    add(
+      l,
+      text(
+        "These controls limit rendering detail. Performance profiles and device safety limits can reduce it further.",
+        12,
+        muted
+      ),
+      -2
+    );
+    choice(
+      l,
+      "Glass rendering quality",
+      "glass_quality",
+      new String[] { "off", "low", "high" },
+      new String[] { "Flat", "Simple", "Layered" },
+      true
+    );
+    choice(
+      l,
+      "Gradient complexity",
+      "gradient_quality",
+      new String[] { "off", "low", "high" },
+      new String[] { "Solid colors", "Simple gradients", "Layered gradients" },
+      true
+    );
+    choice(
+      l,
+      "Shadow quality",
+      "shadow_quality",
+      new String[] { "off", "low", "high" },
+      new String[] { "Off", "Low", "High" },
+      true
+    );
     choice(
       l,
       "Blur quality",
@@ -3872,7 +3906,7 @@ public final class MainActivity extends Activity {
       profileDetails()
     );
     applyWall();
-    for (Map.Entry<View, Integer> item : surfaces.entrySet())
+    for (Map.Entry<View, Integer> item : surfaces.entrySet()) {
       item
         .getKey()
         .setBackground(
@@ -3880,6 +3914,8 @@ public final class MainActivity extends Activity {
             ? Glass.panel(0xff0464a2, accent, dp(20), 100, 90, true)
             : panel(item.getValue())
         );
+      item.getKey().setElevation(dp(profile.shadowDp()));
+    }
     for (Map.Entry<TextView, Integer> item : tones.entrySet())
       if (item.getValue() != 3) item
         .getKey()
