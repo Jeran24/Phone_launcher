@@ -1,0 +1,74 @@
+{
+  "source_commit": "b48fcb3840f3a2debcfe8454f11716b98ade9ecb",
+  "actions_run": "https://github.com/Jeran24/Phone_launcher/actions/runs/46179584996",
+  "apk_sha256": "ea9731c38f6e750eceaf713cff94b5860b6801bce010a5223b033935680cc0cd",
+  "unit_tests": {
+    "tests": 10,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 0
+  },
+  "lint": {
+    "errors": 0,
+    "warnings": 15
+  },
+  "devices": [
+    {
+      "api": 26,
+      "architecture": "x86",
+      "assertions_passed": 30,
+      "measurements": [
+        {
+          "resolution": "1080x2400",
+          "total_pss_kib": 55537,
+          "total_frames": 336,
+          "janky_frames": 336,
+          "janky_percent": 100.0
+        },
+        {
+          "resolution": "480x960",
+          "total_pss_kib": 30690,
+          "total_frames": 313,
+          "janky_frames": 313,
+          "janky_percent": 100.0
+        },
+        {
+          "resolution": "720x1280",
+          "total_pss_kib": 37508,
+          "total_frames": 327,
+          "janky_frames": 327,
+          "janky_percent": 100.0
+        }
+      ]
+    },
+    {
+      "api": 35,
+      "architecture": "x86_64",
+      "assertions_passed": 37,
+      "measurements": [
+        {
+          "resolution": "1080x2400",
+          "total_pss_kib": 129961,
+          "total_frames": 335,
+          "janky_frames": 228,
+          "janky_percent": 68.06
+        },
+        {
+          "resolution": "480x960",
+          "total_pss_kib": 54555,
+          "total_frames": 308,
+          "janky_frames": 202,
+          "janky_percent": 65.58
+        },
+        {
+          "resolution": "720x1280",
+          "total_pss_kib": 107969,
+          "total_frames": 326,
+          "janky_frames": 219,
+          "janky_percent": 67.18
+        }
+      ]
+    }
+  ],
+  "measurement_limits": "Cumulative scripted UI/keyboard/scroll/resize workload; counters not reset between resolutions. Emulator frame deadline counts are not a steady-state FPS benchmark or physical-device guarantee."
+}

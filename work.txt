@@ -18,7 +18,7 @@ notifications. Existing vector logo differs from approved eagle reference.
 Implementation and verification entries follow as work progresses. Untested
 features are not considered verified solely because they compile.
 
-EP-002–EP-011 implementation (awaiting build/runtime verification)
+EP-002–EP-011 implementation (historical implementation entry; final evidence below)
 - Extracted approved eagle artwork from supplied Home reference; source images
   remain excluded per user's .gitignore. Native components draw all interactive UI.
 - Added gradient glass design, battery meter/ring, theme and accessibility-aware
@@ -41,7 +41,7 @@ EP-002–EP-011 implementation (awaiting build/runtime verification)
 - CI now builds development branches and PRs with JDK17, Gradle8.9, SDK35,
   unit tests, Android lint and APK artifacts. Added gesture/history/version tests.
 
-EP-012 verification record — in progress
+EP-012 verification record — chronological test history
 - First CI compile found an ambiguous MediaController import; fixed by importing
   android.media.session.MediaController explicitly.
 - Lint found NotificationManager permission query requires API27; added API26
@@ -71,7 +71,7 @@ EP-012 verification record — in progress
 - Reformatted Java source for review. Documentation includes installation,
   update signing constraints, gesture behavior, privacy and Android restrictions.
 
-Unverified until the final emulator run finishes:
+Historical pending coverage at the first build (superseded by final evidence):
 notification permission/dismissal flow, all six device gesture routes, keyboard,
 settings scroll assertion, three Android display sizes, signed reinstall and
 measured PSS/frame statistics. Do not infer these from a successful APK build.
@@ -108,7 +108,8 @@ Android boundaries and production coverage
   upgrade certificate. No production release was published with a new key.
 - Physical/OEM controls, notification PendingIntent variants, photo picker
   formats/EXIF orientation, TalkBack, large system fonts, large app catalogs,
-  prolonged battery use and API26 runtime need additional hardware coverage.
+  prolonged battery use need additional hardware coverage; API26 emulator
+  results are recorded in the final verification entry.
 - No unmeasured frame rate, battery lifetime or RAM budget is promised.
 
 Final review fixes and local policy tests
@@ -124,7 +125,7 @@ Final review fixes and local policy tests
 - Smoke tests match Android dialog labels without depending on capitalization,
   quote remote shell arguments, and check emulator identity before mutations.
 
-Files changed from original base (generated before final evidence commit)
+Files changed or added from original base (final deliverable inventory)
 - .github/workflows/android.yml
 - README.md
 - app/build.gradle
@@ -169,6 +170,49 @@ Files changed from original base (generated before final evidence commit)
 - assets/icons/telegram.webp
 - assets/icons/tools.webp
 - assets/icons/whatsapp.webp
+- docs/PR_DESCRIPTION.md
+- docs/evidence/api-26-assertions.json
+- docs/evidence/api-26-frames-1080x2400.txt
+- docs/evidence/api-26-frames-480x960.txt
+- docs/evidence/api-26-frames-720x1280.txt
+- docs/evidence/api-26-memory-1080x2400.txt
+- docs/evidence/api-26-memory-480x960.txt
+- docs/evidence/api-26-memory-720x1280.txt
+- docs/evidence/api-35-assertions.json
+- docs/evidence/api-35-frames-1080x2400.txt
+- docs/evidence/api-35-frames-480x960.txt
+- docs/evidence/api-35-frames-720x1280.txt
+- docs/evidence/api-35-memory-1080x2400.txt
+- docs/evidence/api-35-memory-480x960.txt
+- docs/evidence/api-35-memory-720x1280.txt
+- docs/evidence/summary.json
+- docs/screenshots/README.md
+- docs/screenshots/api-26/03-home.png
+- docs/screenshots/api-26/09-search-keyboard.png
+- docs/screenshots/api-26/10-recents.png
+- docs/screenshots/api-35/01-welcome.png
+- docs/screenshots/api-35/02-gesture-guide.png
+- docs/screenshots/api-35/03-home.png
+- docs/screenshots/api-35/04-phone-status.png
+- docs/screenshots/api-35/05-settings.png
+- docs/screenshots/api-35/06-control-center.png
+- docs/screenshots/api-35/07-notifications-permission.png
+- docs/screenshots/api-35/07b-live-notification.png
+- docs/screenshots/api-35/08-app-library.png
+- docs/screenshots/api-35/09-search-keyboard.png
+- docs/screenshots/api-35/10-recents.png
+- docs/screenshots/api-35/11-reopened-welcome.png
+- docs/screenshots/api-35/12-lock-preview.png
+- docs/screenshots/api-35/13-recovery.png
+- docs/screenshots/api-35/14-photo-wallpaper.png
+- docs/screenshots/api-35/15-wallpaper-zero-opacity.png
+- docs/screenshots/api-35/16-lite-widgets-disabled.png
+- docs/screenshots/api-35/17-emerald-theme.png
+- docs/screenshots/api-35/18-light-appearance.png
+- docs/screenshots/api-35/home-1080x2400.png
+- docs/screenshots/api-35/home-480x960.png
+- docs/screenshots/api-35/home-720x1280.png
+- docs/screenshots/overview.jpg
 - docs/validation.md
 - gradle/wrapper/gradle-wrapper.jar
 - gradle/wrapper/gradle-wrapper.properties
@@ -177,3 +221,139 @@ Files changed from original base (generated before final evidence commit)
 - index.html
 - scripts/android_smoke.py
 - work.txt
+
+Earlier source 209f8ce: GitHub Actions build 46174751729 compiled the APK and
+passed all 10 JVM tests; lint has zero errors and 15 advisories. Full advisory
+counts and the APK SHA256 are recorded in docs/validation.md.
+
+Full core API35 emulator run 46175222394 passed: all six device gestures,
+permission-based live notification display/dismissal, installed-app search and
+launch, settings scroll preservation, reusable welcome guide, lock preview,
+recovery, default Home assignment, process restart and signed same-build
+reinstallation. Three display sizes and dumpsys measurements were captured.
+An additional pass will cover photo import and all performance profile controls.
+
+Screenshot review correction: the earlier core smoke driver selected the
+Settings search input instead of the result cell. It proved search/filtering,
+not actual app launching. The driver now selects the accessible app cell,
+checks Android Settings is resumed, verifies recorded history, and requires a
+non-empty recent card. The corrected launch/history check passed in run 46177782082 and again in
+run 46178540924 on API35.
+
+Further native customization review
+- Removed the duplicate animation switch and made widget visibility available
+  in every profile, including optional widget-free Lite Mode.
+- Live theme changes now retint slider tracks/thumbs, switches, header icons and
+  the bottom indicator. Accent text retains its role even when the custom color
+  equals white. Primary action contrast is retained; light appearance uses
+  darker accent colors for readable text. Live updates coalesce over 16ms.
+- Native customization smoke coverage now includes theme/light changes, the
+  real photo picker, atomic image import, zero opacity, four profile choices and
+  widget visibility. Photo selection targets the accessible photo row, because
+  UIAutomator compressed dumps omit the decorative thumbnail child.
+
+Final compatibility additions
+- Added API26 x86 and API35 x86_64 emulator jobs; Google SDK package metadata
+  confirms the API26 image exists. API26 runs core navigation/search/history/
+  update-persistence checks, while API35 also runs live notification dismissal
+  and native photo/theme/performance customization.
+- System status/navigation bar contrast now follows light appearance in place.
+  Older Android navigation flags reset correctly when gesture mode is disabled;
+  the legacy keyboard listener is installed only once for each page root.
+- History verification parses JSONArray storage before checking component IDs.
+  A resumed Android Settings activity is verified separately from saved history.
+
+Initial API26 runtime diagnosis (refined below)
+- The API26 matrix reached notifications and reported zero-sized
+  Back/Home/Recents accessibility bounds. Initially this was interpreted as
+  hidden controls; subsequent pixel analysis corrected that diagnosis.
+- Legacy visible-frame/decor measurements differed under Android8 display
+  compatibility scaling. Keyboard detection now also requires a focused
+  EditText and compares visible-frame height against a per-page baseline.
+- The first smoke revision asserted nonzero bounds and failed. API26 raw
+  screencap output can retain the AVD physical size
+  despite logical wm display overrides; logical UI coordinates are tested.
+
+API26 geometry diagnosis refined
+- Pixel analysis of raw API26 captures found the white gesture indicator was
+  drawn at the bottom even when UIAutomator returned [0,0][0,0] bounds. The
+  remaining failure is compatibility-scaled accessibility geometry, rather
+  than actual missing navigation. The focus-aware IME guard remains useful.
+- Legacy smoke swipes now use the wm logical display coordinates when reported
+  bounds are empty. Explicit resulting-page assertions verify real gesture
+  behavior; this does not fabricate a successful navigation state.
+- Visual QA also found the wallpaper preview lost its rounded outline when
+  replacing its panel background. The preview now retains an explicit rounded
+  clip for photos and theme gradients.
+
+Final verification and delivery — 2026-11-29
+EP-001 audit, EP-002 design system, EP-003 Home/Library, EP-004 gestures,
+EP-005 controls/notifications, EP-006 launch-history recents, EP-007 real Phone
+Status, EP-008 settings, EP-009 onboarding, EP-010 performance controls,
+EP-011 recovery/update discovery and EP-013 source delivery are implemented.
+EP-012 compilation, unit/lint, browser and emulator checks are complete for the
+covered scenarios below. Broader physical-device certification is not complete.
+
+Verified runtime source: b48fcb3840f3a2debcfe8454f11716b98ade9ecb.
+https://github.com/Jeran24/Phone_launcher/actions/runs/46179584996
+- All three jobs succeeded: assemble, API26 x86 emulator, API35 x86_64 emulator.
+- Ten JUnit tests: zero errors, failures or skips.
+- Android lint: zero errors, 15 advisories; counts/reasons in docs/validation.md.
+- API26: 30 recorded assertions passed. API35: 37 recorded assertions passed.
+- Both versions: first install/onboarding, actual six swipe routes, Back history,
+  real Android Settings app launch and history, real keyboard search, nonempty
+  recent cards, icon size/preferences, settings scroll preservation, restart,
+  same-build signed reinstall, default Home assignment, tutorial reopening,
+  watch lock preview and Recovery. No fatal AndroidRuntime exceptions.
+- API35 additionally: live notification access/dismissal, Android photo picker,
+  private wallpaper import/0% opacity, light/theme changes without navigation,
+  all four persistent profiles, optional Home widgets in Lite.
+- Native captures and raw memory/frame statistics at logical 480x960,
+  720x1280 and 1080x2400. Initial Home uses default icons; measurement captures
+  retain enlarged icons from the slider test and scroll for remaining rows.
+- Pixel review confirms the API26 bottom indicator is drawn. Logical-coordinate
+  fallback overcame the old UIAutomator zero-bounds reporting, and subsequent
+  page assertions proved navigation succeeded. Final wallpaper preview retains
+  rounded corners after theme/photo background replacement.
+- Browser: all four mobile/small viewports plus desktop, search/context menu,
+  recents removal, photo/shortcut persistence, settings scroll and six synthetic
+  gesture routes passed. Relevant console/page errors: none in final local run.
+- Actual images committed in docs/screenshots; runtime assertions, raw dumpsys
+  and machine-readable provenance in docs/evidence. Full emulator logs and all
+  captures remain Actions artifacts and local output/verification directories.
+
+Performance results and remaining risks
+- Balanced process PSS: API26 30.0/36.6/54.2MiB and API35 53.3/105.4/126.9MiB,
+  for the three ascending logical resolutions. Raw files are retained.
+- Cumulative emulator janky-frame readings are high: API26 100%; API35
+  65.58–68.06%. These mixed scripted UI/keyboard/resize counters were not reset
+  per resolution and are not steady-state phone FPS. Smooth low-memory physical
+  behavior and comparative profile benefits remain unproven. Controlled physical
+  profiling and drawing-allocation reduction are follow-up optimization work.
+- Remaining coverage: OEM control panels, actual active media-player transport,
+  more notification PendingIntent variants, low-RAM listener restrictions, large
+  app catalogs, TalkBack/large fonts, more photo/EXIF/picker formats, prolonged
+  thermal/battery use and real production-signed upgrade migration.
+- The official latest-release API returned HTTP404. No public latest metadata
+  was available; the implemented checker handles this and retains the official
+  releases link. Version comparison has regression coverage. No installation
+  bypass or production publishing was performed.
+- Known testing limitation: API26 UIAutomator/screencap compatibility scaling
+  yields letterboxing and empty bottom accessibility bounds in the overridden
+  AVD configuration. Actual gesture page transitions passed. Full real-device
+  accessibility navigation still needs manual testing.
+- No other reproducible functional failure remains in the covered automated
+  flows. Untested hardware/OEM scenarios are not claimed as verified features.
+
+Delivered build
+Local: output/apk/EaglePort-v1.1-debug.apk (also output/apk/app-debug.apk).
+SHA256: ea9731c38f6e750eceaf713cff94b5860b6801bce010a5223b033935680cc0cd
+Actions artifact: EaglePort-v1.1-debug, id 15276873338, run 46179584996.
+README.md includes build/install/default-launcher and safe signing instructions.
+index.html and assets/ contain the synchronized interactive browser preview.
+Source: https://github.com/Jeran24/Phone_launcher/tree/codex/eagleport-v1.1-final-ui
+PR permission errors and prepared comparison are recorded above and in
+ docs/PR_DESCRIPTION.md. No force push, main overwrite, keys or private config.
+The final evidence commit changes only documentation/screenshots; executable
+source remains the exact code verified in the linked successful Actions run.
+User's pre-existing .gitignore edits remain uncommitted.
