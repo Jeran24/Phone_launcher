@@ -54,7 +54,11 @@ def expect(text,partial=False):
     results.append({'assertion':text,'result':'pass'})
 def swipe(x1,y1,x2,y2):shell('input','swipe',x1,y1,x2,y2,260);time.sleep(.5)
 def start():
-    shell('am','start','-n',PACKAGE+'/.MainActivity');time.sleep(2)
+    for attempt in range(4):
+        shell('am','start','-W','-n',PACKAGE+'/.MainActivity');time.sleep(2)
+        activities=shell('dumpsys','activity','activities')
+        if any(PACKAGE in line for line in activities.splitlines() if 'ResumedActivity' in line or 'topResumedActivity' in line):break
+        time.sleep(2)
     # Android's first-use immersive-mode education is a real system overlay.
     if find('Got it') is not None:tap('Got it');time.sleep(.5)
 
@@ -271,6 +275,7 @@ finally:
     screen('last-state')
     (OUT/'assertions.json').write_text(json.dumps(results,indent=2))
     (OUT/'logcat.txt').write_text(shell('logcat','-d','-t','1000'))
+    (OUT/'app-errors.txt').write_text(shell('logcat','-d','-s','AndroidRuntime:E','EaglePort:E'))
     (OUT/'preferences.xml').write_bytes(adb('exec-out','run-as',PACKAGE,'cat','shared_prefs/eagleport_settings.xml',check=False))
     shell('uiautomator','dump','/sdcard/eagleport-final.xml')
     (OUT/'last-ui.xml').write_bytes(adb('exec-out','cat','/sdcard/eagleport-final.xml'))
