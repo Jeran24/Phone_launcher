@@ -30,6 +30,7 @@ public final class MainActivity extends Activity {
   private static final int WALL_PICK = 100,
     HOME_ROLE = 101;
   private final ExecutorService worker = Executors.newSingleThreadExecutor();
+  private final ExecutorService networkWorker = Executors.newSingleThreadExecutor();
   private final Handler ui = new Handler(Looper.getMainLooper());
   private final NavigationState navigation = new NavigationState();
   private final Map<String, Integer> scrollPositions = new HashMap<>();
@@ -220,6 +221,7 @@ public final class MainActivity extends Activity {
     } catch (RuntimeException ignored) {}
     catalog.close();
     worker.shutdownNow();
+    networkWorker.shutdownNow();
     super.onDestroy();
   }
 
@@ -1124,7 +1126,7 @@ public final class MainActivity extends Activity {
     ) return;
     weatherLoading = true;
     prefs.put("weather_checked", Long.toString(System.currentTimeMillis()));
-    worker.execute(() -> {
+    networkWorker.execute(() -> {
       try {
         String[] parts = coords.split(",");
         double lat = Double.parseDouble(parts[0]),
@@ -3876,6 +3878,9 @@ public final class MainActivity extends Activity {
   private android.net.ConnectivityManager.NetworkCallback updateNetwork;
 
   private void automaticUpdates() {
+    ConnectivityManager connection=(ConnectivityManager)getSystemService(CONNECTIVITY_SERVICE);
+    if(connection==null||connection.getActiveNetwork()==null||new Compatibility(this).batterySaver)return;
+
     if (!prefs.bool("auto_updates", true)) return;
     long last = 0;
     try {
@@ -3883,7 +3888,7 @@ public final class MainActivity extends Activity {
     } catch (NumberFormatException ignored) {}
     if (System.currentTimeMillis() - last < 6 * 60 * 60 * 1000L) return;
     prefs.put("update_checked", Long.toString(System.currentTimeMillis()));
-    worker.execute(() -> {
+    networkWorker.execute(() -> {
       try {
         String result = UpdateRepository.check(getApplicationContext(), null);
         prefs.put("update_result", result);
@@ -3913,7 +3918,7 @@ public final class MainActivity extends Activity {
     progress.setMax(100);
     progress.setCancelable(false);
     progress.show();
-    worker.execute(() -> {
+    networkWorker.execute(() -> {
       String result;
       try {
         result = UpdateRepository.check(getApplicationContext(), value ->
