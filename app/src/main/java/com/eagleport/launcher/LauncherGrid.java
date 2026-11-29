@@ -38,19 +38,29 @@ final class LauncherGrid extends ViewGroup {
     cellHeight = rowStep;
     float density = getResources().getDisplayMetrics().density,
       scaled = getResources().getDisplayMetrics().scaledDensity;
-    int labelPixels = (int) (labelSp * scaled * 2.35f);
+    float effectiveLabel = Math.max(
+      10,
+      Math.min(labelSp, (cellHeight - 28 * density) / (1.4f * scaled))
+    );
+    int labelPixels = (int) Math.ceil(
+      effectiveLabel * scaled * 1.4f + 2 * density
+    );
     int icon = Math.max(
-      1,
+      (int) (24 * density),
       Math.min(
         (int) (desired * density),
         Math.min(
           cellWidth - spacing,
-          (int) (cellHeight - labelPixels - 8 * density)
+          (int) (cellHeight - labelPixels - 4 * density)
         )
       )
     );
     for (int i = 0; i < n; i++) {
       LinearLayout cell = (LinearLayout) getChildAt(i);
+      TextView label = (TextView) cell.getChildAt(1);
+      label.setTextSize(effectiveLabel);
+      label.setMaxLines(1);
+      label.setMinHeight(0);
       View image = cell.getChildAt(0);
       image.getLayoutParams().width = icon;
       image.getLayoutParams().height = icon;

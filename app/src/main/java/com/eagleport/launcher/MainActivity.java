@@ -1293,12 +1293,13 @@ public final class MainActivity extends Activity {
   }
 
   private void home() {
-    LinearLayout content = vertical();
+    HomeLayout content = new HomeLayout(this);
     content.setPadding(dp(18), dp(6), dp(18), 0);
     body.addView(content, lp(-1, -1));
     boolean tiny = getResources().getConfiguration().screenHeightDp < 500;
     if (profile.feature("widgets") && prefs.bool("widget_clock", true)) {
       LinearLayout time = card(content);
+      content.optionalWidget(time);
       time.setGravity(Gravity.CENTER);
       clock = text("", tiny ? 30 : Math.min(56, widthDp() * .15f), foreground);
       clock.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
@@ -1310,6 +1311,7 @@ public final class MainActivity extends Activity {
     }
     if (profile.feature("widgets") && prefs.bool("widget_battery", true)) {
       LinearLayout battery = card(content);
+      content.optionalWidget(battery);
       LinearLayout line = horizontal();
       line.addView(text("ϟ", 24, 0xff09f1af), lp(dp(30), dp(30)));
       batteryText = title("", tiny ? 14 : 18);
@@ -1332,6 +1334,7 @@ public final class MainActivity extends Activity {
       decorate(weather, 18);
       weather.setPadding(dp(12), dp(6), dp(12), dp(6));
       add(content, weather, dp(42));
+      content.optionalWidget(weather);
       refreshWeather(weather);
     }
     List<AppCatalog.Entry> selected = new ArrayList<>();
@@ -1349,6 +1352,7 @@ public final class MainActivity extends Activity {
     );
     for (AppCatalog.Entry e : selected) grid.addView(appIcon(e, "home", false));
     content.addView(grid, new LinearLayout.LayoutParams(-1, 0, 1));
+    content.applicationGrid(grid, selected.size());
     grid.setContentDescription("Home application grid");
     grid.setOnLongClickListener(v -> {
       editing = false;
@@ -1356,6 +1360,7 @@ public final class MainActivity extends Activity {
       return true;
     });
     LinearLayout dock = horizontal();
+    dock.setContentDescription("Application dock");
     dock.setPadding(dp(4), dp(tiny ? 3 : 6), dp(4), dp(tiny ? 3 : 6));
     decorate(dock, 24);
     for (String id : prefs.list("dock_apps")) {
@@ -1417,7 +1422,7 @@ public final class MainActivity extends Activity {
     cell.addView(image, lp(dp(size), dp(size)));
     TextView label = text(entry.label, prefs.num("label_size", 12), foreground);
     label.setGravity(Gravity.CENTER);
-    label.setMaxLines(2);
+    label.setMaxLines(where.equals("dock") ? 1 : 2);
     label.setEllipsize(TextUtils.TruncateAt.END);
     label.setPadding(0, dp(3), 0, 0);
     label.setMinHeight(dp(Math.max(20, prefs.num("label_size", 12) * 1.5f)));
@@ -3480,6 +3485,15 @@ public final class MainActivity extends Activity {
       }
     );
     section(l, "Home Screen");
+    add(
+      l,
+      text(
+        "Widgets adapt to available space so your selected apps and dock stay visible. Your widget choices remain saved.",
+        12,
+        muted
+      ),
+      -2
+    );
     settingToggle(
       l,
       "Weather widget",
