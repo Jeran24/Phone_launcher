@@ -3847,6 +3847,7 @@ public final class MainActivity extends Activity {
     final String defaultChoice = fallback;
     int current = Arrays.asList(values).indexOf(prefs.str(key, defaultChoice));
     TextView selected = button(labels[Math.max(0, current)] + "   ⌄", () -> {});
+    selected.setContentDescription(name + " selection");
     selected.setGravity(Gravity.CENTER_VERTICAL);
     space(c, 5);
     add(c, selected, dp(48));
@@ -4010,6 +4011,7 @@ public final class MainActivity extends Activity {
     LinearLayout content = vertical();
     content.setPadding(dp(20), dp(10), dp(20), dp(10));
     EditText hex = new EditText(this);
+    hex.setContentDescription("Accent color hexadecimal value");
     hex.setSingleLine(true);
     hex.setText(String.format(Locale.US, "#%06X", accent & 0xffffff));
     TextView sample = title("Selected color", 16);
@@ -4063,6 +4065,9 @@ public final class MainActivity extends Activity {
         preview.accept(color);
       });
       swatch.setTextColor(color);
+      swatch.setContentDescription(
+        String.format(Locale.US, "Select color #%06X", color & 0xffffff)
+      );
       presets.addView(swatch, new LinearLayout.LayoutParams(0, dp(48), 1));
     }
     add(content, presets, -2);
@@ -4078,9 +4083,11 @@ public final class MainActivity extends Activity {
           dp(40)
         );
       } catch (IllegalArgumentException ignored) {}
+    ScrollView colorScroll = new ScrollView(this);
+    colorScroll.addView(content);
     AlertDialog dialog = new AlertDialog.Builder(this)
       .setTitle("Accent color")
-      .setView(content)
+      .setView(colorScroll)
       .setNegativeButton("Cancel", null)
       .setNeutralButton("Reset", (d, w) -> {
         applied[0] = true;

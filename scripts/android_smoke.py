@@ -104,78 +104,6 @@ def zone_bounds(description):
     zone={'Back':0,'Home':1,'Recent Apps':2}[description]
     return [width*zone//3,height-round(48*density/160),width*(zone+1)//3,height]
 
-def extra_customization():
-    import struct,zlib
-    # Real local image input for Android's picker; this fixture is never bundled in the APK.
-    width,height=240,480
-    raw=b''.join(b'\x00'+bytes([15,70+y//4,190])*width for y in range(height))
-    def chunk(kind,data):
-        return struct.pack('!I',len(data))+kind+data+struct.pack('!I',zlib.crc32(kind+data)&0xffffffff)
-    image=OUT/'wallpaper-fixture.png'
-    image.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('!2I5B',width,height,8,2,0,0,0))+chunk(b'IDAT',zlib.compress(raw))+chunk(b'IEND',b''))
-    shell('mkdir','-p','/sdcard/Pictures')
-    adb('push',str(image),'/sdcard/Pictures/EaglePort-verification.png')
-    shell('am','broadcast','-a','android.intent.action.MEDIA_SCANNER_SCAN_FILE','-d','file:///sdcard/Pictures/EaglePort-verification.png')
-    time.sleep(2)
-    swipe(420,410,70,410);expect('Phone Status');tap('Launcher Settings',True,True)
-    tap('Ocean Glass',True,'up');tap('Emerald Glass');time.sleep(.3)
-    assert saved_preference('theme')=='emerald'
-    screen('17-emerald-theme')
-    tap('Emerald Glass',True);tap('Ocean Glass')
-    tap_description('Light appearance',True)
-    assert saved_preference('light')=='true'
-    screen('18-light-appearance')
-    tap_description('Light appearance')
-    assert saved_preference('light')=='false'
-    results.append({'assertion':'native theme changes apply and persist without leaving settings','result':'pass'})
-    tap('Choose a photo',False,True);time.sleep(1)
-    selected=False
-    for attempt in range(8):
-        root=nodes()
-        candidates=[n for n in root.iter('node') if (n.get('clickable')=='true' and 'photo taken' in n.get('content-desc','').casefold()) or n.get('resource-id','').endswith('/icon_thumbnail') or n.get('resource-id','').endswith('/thumbnail')]
-        if candidates:
-            node=candidates[0];x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
-            shell('input','tap',(x1+x2)//2,(y1+y2)//2);selected=True;break
-        time.sleep(.7)
-    assert selected,'Android photo picker did not expose the injected image'
-    for attempt in range(8):
-        if saved_preference('custom_wall')=='true':break
-        time.sleep(.5)
-    assert saved_preference('custom_wall')=='true','Chosen wallpaper was not saved'
-    assert len(adb('exec-out','run-as',PACKAGE,'cat','files/wallpaper-v1.webp'))>0
-    screen('14-photo-wallpaper')
-    # Touch inside the track's start padding to select the exact 0% endpoint.
-    tap_description('Wallpaper opacity',True)
-    for node in nodes().iter('node'):
-        if node.get('package')==PACKAGE and node.get('content-desc')=='Wallpaper opacity':
-            x1,y1,x2,y2=map(int,re.findall(r'\d+',node.get('bounds')))
-            shell('input','tap',x1+2,(y1+y2)//2);break
-    time.sleep(.4)
-    assert saved_preference('wall_opacity')=='0','Wallpaper opacity did not reach zero'
-    screen('15-wallpaper-zero-opacity')
-    results.append({'assertion':'Android photo picker, wallpaper import and zero opacity','result':'pass'})
-    current='Balanced Mode'
-    for value,label in [('lite','Lite Mode'),('rich','Rich Mode'),('custom','Custom Mode'),('balanced','Balanced Mode')]:
-        tap(current,True,True);tap(label);time.sleep(.4)
-        assert saved_preference('performance')==value,'Profile did not persist: '+value
-        current=label
-    results.append({'assertion':'all four performance profiles render and persist','result':'pass'})
-    tap('Balanced Mode',True);tap('Lite Mode')
-    tap_description('Home widgets',True)
-    assert saved_preference('feature_widgets')=='false'
-    open_home()
-    assert not any(n.get('content-desc')=='Battery. Open Phone Status' for n in nodes().iter('node'))
-    screen('16-lite-widgets-disabled')
-    results.append({'assertion':'Lite Mode optionally hides Home widgets','result':'pass'})
-    swipe(420,410,70,410);tap('Launcher Settings',True,True)
-    tap_description('Home widgets',True)
-    tap('Lite Mode',True,'up');tap('Balanced Mode')
-    # Keep the file, but restore the approved gradient for the remaining screenshots.
-    tap('Restore default wallpaper',False,'up')
-    assert saved_preference('custom_wall')=='false'
-    open_home()
-
-
 def main():
     shell('settings','put','secure','immersive_mode_confirmations','confirmed')
     shell('settings','put','secure','show_ime_with_hard_keyboard','1')
@@ -238,6 +166,13 @@ def main():
             screen(f'profile-{value}-home')
             swipe(420,410,70,410);tap('Launcher Settings',True,True);tap('Performance and Optimization',False,True);time.sleep(.3)
         results.append({'assertion':'six reset-counter profile workloads measured','result':'pass'})
+    if int(shell('getprop','ro.build.version.sdk'))==35:
+        for name,key,low,high in [('Glass rendering quality','glass_quality','Flat','Layered'),('Gradient complexity','gradient_quality','Solid colors','Layered gradients'),('Shadow quality','shadow_quality','Off','High')]:
+            tap_description(name+' selection',True);tap(low)
+            assert saved_preference(key)=='off'
+            tap_description(name+' selection',True);tap(high)
+            assert saved_preference(key)=='high'
+        results.append({'assertion':'glass, gradient and shadow limits persist through native selectors','result':'pass'})
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     # Fresh settings entry clears search because the index has been recreated.
     tap('App Library',False,'up');time.sleep(.3)
@@ -295,6 +230,20 @@ def main():
         for category,preview,title in [('Home Screen','Preview Home layout','Home layout'),('App Library','Preview Library layout','Library layout'),('Control Center','Preview Control Center','Control Center layout'),('Recent Apps','Preview Recent Apps','Recent Apps layout')]:
             tap(category,False,True);tap(preview,False,True);expect(title);screen('preview-'+category.lower().replace(' ','-'));tap('Close');shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
         results.append({'assertion':'native page previews open and restore settings context','result':'pass'})
+        tap('Appearance',False,'up');tap('Custom accent color',False,True)
+        original=int(saved_preference('accent') or '0')
+        area=next(n for n in nodes().iter('node') if n.get('content-desc')=='Saturation and brightness color area')
+        x1,y1,x2,y2=map(int,re.findall(r'\d+',area.get('bounds')))
+        swipe(x1+(x2-x1)//3,y1+(y2-y1)//3,x1+2*(x2-x1)//3,y1+(y2-y1)//2)
+        assert int(saved_preference('accent'))!=original
+        screen('accent-color-picker');tap('Cancel')
+        assert int(saved_preference('accent'))==original
+        tap('Custom accent color');tap_description('Select color #18E2AA',True);tap('Apply')
+        assert int(saved_preference('accent'))==-15146326
+        assert '#18E2AA' in json.loads(saved_preference('recent_colors'))
+        tap('Custom accent color');tap('Reset');assert saved_preference('accent')=='0'
+        shell('input','keyevent','KEYCODE_BACK')
+        results.append({'assertion':'native color drag, cancel, preset apply, recent color and reset','result':'pass'})
         # Real long presses add three installed apps to the six seeded shortcuts.
         for label in ['Clock','Contacts','Drive','Calculator','Calendar','Maps','Photos','Settings']:
             if len(json.loads(saved_preference('home_apps')))==9:break
