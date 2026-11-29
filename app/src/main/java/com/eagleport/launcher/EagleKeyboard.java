@@ -14,6 +14,7 @@ public final class EagleKeyboard extends InputMethodService {
   private boolean shift, caps, symbols, password;
   private long lastShift;
   private LinearLayout keyboard;
+  private int navigationPadding;
   private final Handler repeat = new Handler(Looper.getMainLooper());
   private final Runnable erase = new Runnable() {
     public void run() {
@@ -49,6 +50,14 @@ public final class EagleKeyboard extends InputMethodService {
     }
     keyboard = new LinearLayout(this);
     keyboard.setOrientation(LinearLayout.VERTICAL);
+    final LinearLayout input = keyboard;
+    input.setOnApplyWindowInsetsListener((v, insets) -> {
+      updateNavigationPadding(input);
+      return insets;
+    });
+    input.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+      updateNavigationPadding(input)
+    );
     build();
     return keyboard;
   }
@@ -78,6 +87,32 @@ public final class EagleKeyboard extends InputMethodService {
     return Math.round(n * getResources().getDisplayMetrics().density);
   }
 
+  private void updateNavigationPadding(LinearLayout input) {
+    if (keyboard != input || !input.isAttachedToWindow()) return;
+    WindowInsets insets = input.getRootWindowInsets();
+    if (
+      insets == null || getWindow() == null || getWindow().getWindow() == null
+    ) return;
+    int reserved =
+      android.os.Build.VERSION.SDK_INT >= 30
+        ? insets
+            .getInsetsIgnoringVisibility(
+              WindowInsets.Type.navigationBars() |
+                WindowInsets.Type.mandatorySystemGestures()
+            )
+            .bottom
+        : insets.getStableInsetBottom();
+    View decor = getWindow().getWindow().getDecorView();
+    int[] position = new int[2];
+    input.getLocationInWindow(position);
+    int gap = Math.max(0, decor.getHeight() - position[1] - input.getHeight());
+    int next = Math.max(0, reserved - gap);
+    if (navigationPadding != next) {
+      navigationPadding = next;
+      input.setPadding(dp(4), dp(6), dp(4), dp(6) + navigationPadding);
+    }
+  }
+
   private void build() {
     repeat.removeCallbacks(erase);
     keyboard.removeAllViews();
@@ -105,7 +140,7 @@ public final class EagleKeyboard extends InputMethodService {
     if (prefs.num("accent", 0) != 0) accent = prefs.num("accent", 0);
     if (light) base = Glass.blend(base, Color.WHITE, .85f);
     keyboard.setBackgroundColor(base);
-    keyboard.setPadding(dp(4), dp(6), dp(4), dp(6));
+    keyboard.setPadding(dp(4), dp(6), dp(4), dp(6) + navigationPadding);
     String[] rows = symbols
       ? new String[] {
           "1234567890",
