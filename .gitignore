@@ -5,3 +5,10 @@
 *.jks
 *.keystore
 signing.properties
+*.p12
+*.pfx
+*.key
+release-signing.env
+signing.env
+/output/
+/artifacts/

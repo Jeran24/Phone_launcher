@@ -101,6 +101,7 @@ jobs:
           script: |
             adb install -r apk/app-debug.apk
             python3 scripts/android_smoke.py
+            if test -f qa/release-candidate.json; then python3 scripts/release_installation.py --out artifacts/android/release-installation; fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:

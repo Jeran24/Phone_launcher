@@ -3683,7 +3683,7 @@ public final class MainActivity extends Activity {
     filterSettingsCategory(l, category);
     space(l, 14);
     TextView credit = text(
-      "EaglePort OS v2.0.1_Pro · By Ntirenganya Janvier Coder",
+      "EaglePort OS v" + installedVersion() + " · By Ntirenganya Janvier Coder",
       11,
       muted
     );
@@ -4351,7 +4351,7 @@ public final class MainActivity extends Activity {
         .getPackageInfo(getPackageName(), 0)
         .versionName;
     } catch (android.content.pm.PackageManager.NameNotFoundException e) {
-      return "1.1";
+      return "Unknown";
     }
   }
 
