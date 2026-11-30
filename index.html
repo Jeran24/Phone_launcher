@@ -9,6 +9,7 @@
 #home{overflow:hidden}.home-grid-wrap{overflow:hidden;min-height:0}#homeGrid{max-height:100%;--home-icon:clamp(28px,10cqh,64px)}
 #library .library-search{position:sticky;top:0;z-index:2;background:var(--base)}
 .home-grid-wrap .apps{height:100%;align-items:center}.home-grid-wrap .app{padding:0;gap:2px}
+.page{touch-action:pan-y}.page.home-page{touch-action:none}.page.recents-page{touch-action:auto}
 </style>
 </head>
 <body>
@@ -57,7 +58,7 @@ function welcome(){let content='';if(step===0)content=`<h2 class="welcome-title"
 function recovery(){return `${heading('Recovery','EAGLEGUARD')}${action('Use Lite appearance','Keep shortcuts; use the default theme',"prefs.performance='lite';prefs.wallpaper='';prefs.theme='ocean';prefs.accent='';apply();go('home')")}${action('Choose Android Home','Select your previous launcher',"android('Home app selection')")}`}
 function lock(){return `${heading('Watch-style lock face','DESIGN PREVIEW')}<p>Android Keyguard provides your actual device lock.</p><div class="lockface glass"><div class="time live-time"></div><div class="date live-date"></div><div class="ring">${svg('shield')}</div></div><button class="primary" onclick="android('Device security')">Configure Android screen lock</button>`}
 const views={home,library,control,notifications,health,recents,settings,welcome,recovery,lock};
-function render(){const existing=document.querySelector('.page');if(existing&&existing.id===page)positions[page]=existing.scrollTop;const section=document.createElement('section');section.id=page;section.className='page active';section.setAttribute('aria-label',page==='health'?'Phone Status':page);section.innerHTML=views[page]();$('screen').replaceChildren(section);section.scrollTop=positions[page]||0;apply();if(page==='library')renderSearch();requestAnimationFrame(fitHome);clock();readBattery()}
+function render(){const existing=document.querySelector('.page');if(existing&&existing.id===page)positions[page]=existing.scrollTop;const section=document.createElement('section');section.id=page;section.className='page active'+(page==='home'?' home-page':page==='recents'?' recents-page':'');section.setAttribute('aria-label',page==='health'?'Phone Status':page);section.innerHTML=views[page]();$('screen').replaceChildren(section);section.scrollTop=positions[page]||0;apply();if(page==='library')renderSearch();requestAnimationFrame(fitHome);clock();readBattery()}
 function go(next){const old=document.querySelector('.page');if(old)positions[page]=old.scrollTop;if(next===page)return;if(next==='home')history=[];else history.push(page);if(page==='library'){query="";clearTimeout(searchTimer)}positions[next]=0;page=next;render()}
 function back(){if(page==='home')return;const old=document.querySelector('.page');if(old)positions[page]=old.scrollTop;page=history.pop()||'home';render()}
 function nextWelcome(){if(step<7){step++;positions.welcome=0;render();document.querySelector('.page').scrollTop=0}else finishWelcome()}

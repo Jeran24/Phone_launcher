@@ -12,3 +12,6 @@ release-signing.env
 signing.env
 /output/
 /artifacts/
+
+__pycache__/
+*.pyc

@@ -277,17 +277,23 @@ public final class InstallationChecks extends Instrumentation {
     });
     SystemClock.sleep(700);
     sendStringSync("camera");
-    waitForIdleSync();
-    runOnMainSync(() ->
-      require(
-        search[0]
-          .getText()
-          .toString()
-          .toLowerCase(java.util.Locale.ROOT)
-          .contains("camera"),
-        "release Library accepts Android keyboard input"
-      )
-    );
+    // The remote IME commits asynchronously after the app queue is idle.
+    // Assert on the instrumentation thread so a test failure cannot crash main.
+    final boolean[] committed = new boolean[1];
+    for (int attempt = 0; attempt < 15; attempt++) {
+      waitForIdleSync();
+      runOnMainSync(
+        () ->
+          committed[0] = search[0]
+            .getText()
+            .toString()
+            .toLowerCase(java.util.Locale.ROOT)
+            .contains("camera")
+      );
+      if (committed[0]) break;
+      SystemClock.sleep(200);
+    }
+    require(committed[0], "release Library accepts Android keyboard input");
     require(
       Objects.equals(
         ime,

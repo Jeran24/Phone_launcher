@@ -57,14 +57,19 @@ def main():
 
     def home(label):
         adb("shell", "input", "keyevent", "KEYCODE_HOME")
-        for attempt in range(12):
+        for attempt in range(30):
+            if attempt % 3 == 0:
+                adb("shell", "input", "keyevent", "KEYCODE_HOME")
             state = adb("shell", "dumpsys", "activity", "activities").stdout
             if any(PACKAGE in s for s in state.splitlines() if "ResumedActivity" in s or "topResumedActivity" in s):
                 (args.out / (label + ".txt")).write_text(state)
                 require(True, label)
                 return
             time.sleep(.5)
-        raise RuntimeError("Default Home did not resume EaglePort")
+        (args.out / (label + "-failed.txt")).write_text(state)
+        (args.out / (label + "-window.txt")).write_text(adb("shell", "dumpsys", "window").stdout)
+        (args.out / (label + "-failed.png")).write_bytes(adb("exec-out", "screencap", "-p", binary=True).stdout)
+        raise RuntimeError("Default Home did not resume EaglePort: " + label)
 
     try:
         adb("uninstall", PACKAGE + ".test")
@@ -94,16 +99,19 @@ def main():
         adb("shell", "am", "force-stop", PACKAGE)
         launched = adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
         require(launched.returncode == 0 and "Error" not in launched.stdout, "release restarts successfully")
+        old_boot = adb("shell", "cat", "/proc/sys/kernel/random/boot_id").stdout.strip()
         adb("reboot")
+        adb("wait-for-disconnect", timeout=60)
         wait = adb("wait-for-device", timeout=180)
         require(wait.returncode == 0, "emulator reconnects after reboot")
         deadline = time.monotonic() + 180
         while time.monotonic() < deadline:
-            if adb("shell", "getprop", "sys.boot_completed", timeout=20).stdout.strip() == "1":
+            if adb("shell", "getprop", "sys.boot_completed", timeout=20).stdout.strip() == "1" and adb("shell", "cat", "/proc/sys/kernel/random/boot_id").stdout.strip() not in ("", old_boot):
                 break
             time.sleep(2)
         else:
             raise RuntimeError("Emulator boot timed out")
+        adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
         adb("shell", "wm", "dismiss-keyguard")
         home("default-home-after-reboot")
         instrument("verify", "verify-settings-after-reboot")

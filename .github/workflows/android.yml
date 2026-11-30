@@ -38,6 +38,8 @@ jobs:
           python3 -m py_compile scripts/android_smoke.py
           ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleUnsigned assembleUnsignedAndroidTest
           python3 scripts/verify_apk.py app/build/outputs/apk/debug/app-debug.apk --debug --out app/build/reports/apk-debug
+      - name: Reject missing or wrong release signing credentials
+        run: bash scripts/check_signing_guards.sh
       - name: Verify the owner-signed release candidate matches this source
         run: |
           if test -f qa/release-candidate.json; then
@@ -61,6 +63,7 @@ jobs:
             app/build/reports/
             app/build/test-results/
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: EaglePort-v2.0.2-unsigned-payloads-do-not-install
           path: |
