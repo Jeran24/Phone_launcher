@@ -13,7 +13,7 @@ public final class UpdateJob extends JobService {
       JOB_SCHEDULER_SERVICE
     );
     if (jobs == null) return;
-    if (!new Prefs(c).bool("auto_updates", true)) {
+    if (!new Prefs(c).bool("auto_updates", false)) {
       jobs.cancel(20101);
       return;
     }
@@ -21,7 +21,7 @@ public final class UpdateJob extends JobService {
       new JobInfo.Builder(20101, new ComponentName(c, UpdateJob.class))
         .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
         .setPeriodic(12 * 60 * 60 * 1000L)
-        .setPersisted(true)
+        .setRequiresBatteryNotLow(true)
         .build()
     );
   }
@@ -31,8 +31,8 @@ public final class UpdateJob extends JobService {
     task = new Thread(() -> {
       try {
         Prefs p = new Prefs(this);
-        if (p.bool("auto_updates", true)) {
-          String result = UpdateRepository.check(this, null);
+        if (p.bool("auto_updates", false)) {
+          String result = UpdateRepository.check(this);
           p.put("update_result", result);
           p.put("update_checked", Long.toString(System.currentTimeMillis()));
         }

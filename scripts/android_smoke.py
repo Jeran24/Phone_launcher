@@ -149,7 +149,8 @@ def main():
     x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('03-recents')
     x1,y1,x2,y2=zone_bounds('Home');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
-    swipe(80,410,420,410);expect('Notifications');screen('04-notifications')
+    swipe(80,410,420,410);expect('Control Center');tap('Notifications');expect('Notifications');screen('04-notifications')
+    shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     swipe(240,35,240,240);expect('Control Center');screen('05-control-center')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
@@ -219,50 +220,20 @@ def main():
     assert not any(n.get('text')=='Settings' for n in edit_fields)
     results.append({'assertion':'library search clears after ten seconds','result':'pass'})
     screen('11-library')
-    # Exercise the optional Android input method without collecting typed content.
-    shell('ime','enable',PACKAGE+'/.EagleKeyboard');shell('ime','set',PACKAGE+'/.EagleKeyboard')
-    tap('Search installed apps…');time.sleep(.5)
-    for attempt in range(4):
-        tree=nodes();grid=next(n for n in tree.iter('node') if n.get('package')==PACKAGE and n.get('class')=='android.widget.GridView')
-        ime_top=list(map(int,re.findall(r'\d+',grid.get('bounds'))))[3]
-        if ime_top<760:break
-        shell('input','tap',100,70);time.sleep(1)
+    # Keep the emulator's selected Android keyboard; EaglePort declares no IME.
+    selected_ime=shell('settings','get','secure','default_input_method').strip()
+    assert selected_ime and not selected_ime.startswith(PACKAGE+'/'), 'A default Android keyboard must be selected'
+    tap('Search installed apps…');time.sleep(.6)
     (OUT/'input-method-state.txt').write_text(shell('dumpsys','input_method'))
-    (OUT/'keyboard-window-state.txt').write_text(shell('dumpsys','window','windows'))
-    assert ime_top<760,'IME did not resize the fixture; refusing to tap launcher navigation as keyboard keys'
-    for attempt in range(5):
-        geometry=shell('logcat','-d','-s','EaglePortKeyboardLayout:D','*:S')
-        entries=re.findall(r'keysBottom=(\d+) contentBottom=(\d+) windowKeysBottom=(\d+) safeWindowBottom=(\d+)',geometry)
-        if entries:
-            bottom,content,window_bottom,safe=map(int,entries[-1])
-            if bottom<=content and window_bottom<=safe:break
-        time.sleep(.4)
-    (OUT/'keyboard-geometry.txt').write_text(geometry)
-    assert entries and bottom<=content and window_bottom<=safe,'Keyboard bottom row is clipped or overlaps Android navigation'
-    row_geometry=re.findall(r'screenTop=(\d+) rowTop=(\d+) rowHeight=(\d+)',geometry)
-    assert row_geometry,'Keyboard did not report its measured key-row position'
-    keyboard_top,row_top,row_height=map(int,row_geometry[-1])
-    screen('12-eagle-keyboard')
-    results.append({'assertion':'keyboard bottom row stays above system navigation controls','result':'pass'})
-    density=int(re.findall(r'\d+',shell('wm','density'))[-1])/160
-    width=int(re.findall(r'(\d+)x(\d+)',shell('wm','size'))[-1][0])
-    rows=['qwertyuiop','asdfghjkl','⇧zxcvbnm⌫']
-    # UIAutomator's active-window dump omits the separate IME window. Its top
-    # is the resized library boundary; key geometry comes from the actual IME.
-    for key in 'camera':
-        row=next(i for i,r in enumerate(rows) if key in r);col=rows[row].index(key)
-        x=4*density+(col+.5)*(width-8*density)/len(rows[row]);y=keyboard_top+row_top+(row+.5)*row_height
-        shell('input','tap',round(x),round(y));time.sleep(.1)
-    time.sleep(.3)
-    # Change the emulator's battery service to exercise a real system broadcast;
-    # restore its normal value before further screenshots and measurements.
+    screen('12-default-android-keyboard')
+    shell('input','text','camera');time.sleep(.3)
     try:
         shell('dumpsys','battery','set','level','77');time.sleep(.4)
         assert any(n.get('class')=='android.widget.EditText' and n.get('focused')=='true' and 'camera' in n.get('text','').lower() for n in nodes().iter('node')), 'Keyboard text or focus was lost during a battery update'
     finally:shell('dumpsys','battery','reset')
-    results.append({'assertion':'battery updates preserve active keyboard input','result':'pass'})
+    assert shell('settings','get','secure','default_input_method').strip()==selected_ime
+    results.append({'assertion':'default Android keyboard and battery updates preserve active input','result':'pass','input_method':selected_ime})
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
-    results.append({'assertion':'optional keyboard enables and renders','result':'pass'})
     if int(shell('getprop','ro.build.version.sdk'))==35:
         # Exercise native preview entry points while retaining settings context.
         open_home()

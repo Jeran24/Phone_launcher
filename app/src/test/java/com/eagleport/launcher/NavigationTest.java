@@ -64,7 +64,7 @@ public class NavigationTest {
   @Test
   public void pageSpecificNavigation() {
     assertEquals(
-      "notifications",
+      "control",
       GestureRouter.resolve("home", 100, 0, -1, false, 180, 54)
     );
     assertEquals(
@@ -74,7 +74,7 @@ public class NavigationTest {
     assertNull(GestureRouter.resolve("control", 100, 0, -1, false, 180, 54));
     assertNull(GestureRouter.resolve("health", -100, 0, -1, false, 180, 54));
     assertEquals(
-      "back",
+      "control",
       GestureRouter.resolve("health", 100, 0, -1, false, 180, 54)
     );
   }

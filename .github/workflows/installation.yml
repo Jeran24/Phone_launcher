@@ -2,6 +2,7 @@ name: Clean installation investigation
 on:
   push:
     branches: ['fix/android-installation-v2.0.2']
+    paths: ['qa/apks/EaglePort-1.1-debug-c0fe48d9.apk', 'qa/apks/EaglePort-2.0.1-debug-3cb5858a.apk', 'scripts/installation_probe.py', '.github/workflows/installation.yml']
   workflow_dispatch:
 permissions:
   contents: read

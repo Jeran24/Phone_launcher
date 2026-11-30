@@ -1,34 +1,67 @@
 plugins { id 'com.android.application' }
+
+def releaseEnv = ['EAGLEPORT_KEYSTORE', 'EAGLEPORT_STORE_PASSWORD',
+    'EAGLEPORT_KEY_ALIAS', 'EAGLEPORT_KEY_PASSWORD']
+def hasReleaseKey = releaseEnv.every { System.getenv(it) }
+
 android {
     namespace 'com.eagleport.launcher'
-    compileSdk 35
-    buildToolsVersion '35.0.0'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
     defaultConfig {
         applicationId 'com.eagleport.launcher'
         minSdk 26
-        targetSdk 35
-        versionCode 20101
-        versionName '2.0.1'
+        targetSdk 36
+        versionCode 20201
+        versionName '2.0.2'
+        testInstrumentationRunner 'com.eagleport.launcher.InstallationChecks'
     }
-    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
     signingConfigs {
-        def props = rootProject.file('signing.properties')
-        if (props.exists()) {
-            def p = new Properties()
-            props.withInputStream { p.load(it) }
+        if (hasReleaseKey) {
             release {
-                storeFile rootProject.file(p.getProperty('storeFile'))
-                storePassword p.getProperty('storePassword')
-                keyAlias p.getProperty('keyAlias')
-                keyPassword p.getProperty('keyPassword')
+                storeFile file(System.getenv('EAGLEPORT_KEYSTORE'))
+                storePassword System.getenv('EAGLEPORT_STORE_PASSWORD')
+                keyAlias System.getenv('EAGLEPORT_KEY_ALIAS')
+                keyPassword System.getenv('EAGLEPORT_KEY_PASSWORD')
+                enableV1Signing false
+                enableV2Signing true
+                enableV3Signing true
+                enableV4Signing false
             }
         }
     }
     buildTypes {
         release {
             minifyEnabled false
-            if (signingConfigs.findByName('release') != null) signingConfig signingConfigs.release
+            debuggable false
+            if (hasReleaseKey) signingConfig signingConfigs.release
+        }
+        // CI compares this payload to the owner-signed candidate. Never distribute it.
+        unsigned {
+            initWith release
+            signingConfig null
+            matchingFallbacks = ['release']
         }
     }
+    testBuildType 'unsigned'
+}
+
+tasks.register('verifyReleaseSigning') {
+    doLast {
+        if (!hasReleaseKey) throw new GradleException('Release signing credentials are missing. Use the documented permanent key; no fallback or generated key is allowed.')
+        def pinned = rootProject.file('config/release-certificate.sha256').text.trim()
+        def store = java.security.KeyStore.getInstance(file(System.getenv('EAGLEPORT_KEYSTORE')), System.getenv('EAGLEPORT_STORE_PASSWORD').toCharArray())
+        def cert = store.getCertificate(System.getenv('EAGLEPORT_KEY_ALIAS'))
+        if (cert == null) throw new GradleException('Release alias has no certificate')
+        def actual = java.security.MessageDigest.getInstance('SHA-256').digest(cert.encoded).encodeHex().toString()
+        if (actual != pinned) throw new GradleException('Release signing certificate does not match the pinned permanent identity')
+    }
+}
+tasks.configureEach { task ->
+    if (task.name == 'preReleaseBuild') task.dependsOn 'verifyReleaseSigning'
 }
 dependencies { testImplementation 'junit:junit:4.13.2' }

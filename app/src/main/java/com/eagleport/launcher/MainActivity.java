@@ -119,6 +119,12 @@ public final class MainActivity extends Activity {
   public void onCreate(Bundle state) {
     super.onCreate(state);
     prefs = new Prefs(this);
+    if (
+      Build.VERSION.SDK_INT >= 33
+    ) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+      android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+      this::onBackPressed
+    );
     catalog = new AppCatalog(this);
     wallpaper = new WallpaperStore(this);
     getWindow().setSoftInputMode(
@@ -146,19 +152,6 @@ public final class MainActivity extends Activity {
     render(navigation.current());
     UpdateJob.schedule(this);
     automaticUpdates();
-    ConnectivityManager updateConnectivity =
-      (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
-    updateNetwork = new ConnectivityManager.NetworkCallback() {
-      @Override
-      public void onAvailable(Network network) {
-        ui.post(() -> {
-          if (alive) automaticUpdates();
-        });
-      }
-    };
-    if (updateConnectivity != null) try {
-      updateConnectivity.registerDefaultNetworkCallback(updateNetwork);
-    } catch (RuntimeException ignored) {}
     worker.execute(() -> {
       Bitmap image = prefs.bool("custom_wall", false)
         ? wallpaper.load(profile.wallpaperEdge())
@@ -219,11 +212,6 @@ public final class MainActivity extends Activity {
   protected void onDestroy() {
     alive = false;
     ui.removeCallbacksAndMessages(null);
-    if (updateNetwork != null) try {
-      (
-        (ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE)
-      ).unregisterNetworkCallback(updateNetwork);
-    } catch (RuntimeException ignored) {}
     catalog.close();
     worker.shutdownNow();
     networkWorker.shutdownNow();
@@ -2843,6 +2831,17 @@ public final class MainActivity extends Activity {
   }
 
   private void notificationAccess() {
+    if (!NotificationBridge.supported(this)) {
+      prefs.put("feature_notifications", false);
+      new AlertDialog.Builder(this)
+        .setTitle("Notification access unavailable")
+        .setMessage(
+          "This Android version disables notification listeners on low-memory devices. The launcher and its other features remain available."
+        )
+        .setPositiveButton("OK", null)
+        .show();
+      return;
+    }
     new AlertDialog.Builder(this)
       .setTitle("Optional notification access")
       .setMessage(
@@ -3412,50 +3411,16 @@ public final class MainActivity extends Activity {
       false
     );
     section(l, "Keyboard");
-    settingSlider(
-      l,
-      "Keyboard key text size",
-      "keyboard_key_size",
-      12,
-      24,
-      17,
-      false
-    );
-    settingToggle(
-      l,
-      "Keyboard sound",
-      "Use Android key-click feedback",
-      "keyboard_sound",
-      false,
-      false
-    );
     action(
       l,
-      "Enable EaglePort Keyboard",
-      "Optional Android input method",
+      "Android keyboard settings",
+      "Use your preferred Android keyboard",
       () -> open(new Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
     );
     action(l, "Select keyboard", "Choose any enabled Android keyboard", () ->
       (
         (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE)
       ).showInputMethodPicker()
-    );
-    settingSlider(
-      l,
-      "Keyboard height",
-      "keyboard_height",
-      180,
-      340,
-      240,
-      false
-    );
-    settingToggle(
-      l,
-      "Keyboard vibration",
-      "Short key feedback",
-      "keyboard_vibration",
-      false,
-      false
     );
     section(l, "System & maintenance");
     action(
@@ -3487,9 +3452,9 @@ public final class MainActivity extends Activity {
     settingToggle(
       l,
       "Automatic update checks",
-      "Startup, connectivity and Android-scheduled background checks",
+      "Optional metadata checks; downloads open in your browser",
       "auto_updates",
-      true,
+      false,
       false
     );
     add(
@@ -4390,8 +4355,6 @@ public final class MainActivity extends Activity {
     }
   }
 
-  private android.net.ConnectivityManager.NetworkCallback updateNetwork;
-
   private void automaticUpdates() {
     ConnectivityManager connection = (ConnectivityManager) getSystemService(
       CONNECTIVITY_SERVICE
@@ -4402,7 +4365,7 @@ public final class MainActivity extends Activity {
       new Compatibility(this).batterySaver
     ) return;
 
-    if (!prefs.bool("auto_updates", true)) return;
+    if (!prefs.bool("auto_updates", false)) return;
     long last = 0;
     try {
       last = Long.parseLong(prefs.str("update_checked", "0"));
@@ -4411,15 +4374,8 @@ public final class MainActivity extends Activity {
     prefs.put("update_checked", Long.toString(System.currentTimeMillis()));
     networkWorker.execute(() -> {
       try {
-        String result = UpdateRepository.check(getApplicationContext(), null);
+        String result = UpdateRepository.check(getApplicationContext());
         prefs.put("update_result", result);
-        ui.post(() -> {
-          if (
-            alive && resumed && prefs.bool("update_installable", false)
-          ) toast(
-            "A compatible EaglePort update is ready in Updates and System"
-          );
-        });
       } catch (Exception e) {
         prefs.put(
           "update_result",
@@ -4431,25 +4387,17 @@ public final class MainActivity extends Activity {
 
   private void checkUpdates() {
     ProgressDialog progress = new ProgressDialog(this);
-    progress.setTitle("Official APK update");
-    progress.setMessage(
-      "Checking repository distribution and APK compatibility…"
-    );
-    progress.setProgressStyle(ProgressDialog.STYLE_HORIZONTAL);
-    progress.setMax(100);
-    progress.setCancelable(false);
+    progress.setTitle("Official downloads");
+    progress.setMessage("Checking official download information…");
+    progress.setIndeterminate(true);
+    progress.setCancelable(true);
     progress.show();
     networkWorker.execute(() -> {
       String result;
       try {
-        result = UpdateRepository.check(getApplicationContext(), value ->
-          ui.post(() -> {
-            if (alive) progress.setProgress(value);
-          })
-        );
+        result = UpdateRepository.check(getApplicationContext());
       } catch (Exception e) {
-        result = "Update check failed: " + e.getMessage();
-        prefs.put("update_installable", false);
+        result = "Download information unavailable: " + e.getMessage();
       }
       final String message = result;
       prefs.put("update_result", result);
@@ -4457,62 +4405,18 @@ public final class MainActivity extends Activity {
       ui.post(() -> {
         if (!alive) return;
         progress.dismiss();
-        AlertDialog.Builder dialog = new AlertDialog.Builder(this)
-          .setTitle("EaglePort updates")
-          .setMessage(
-            message +
-              "\n\nDistribution: official repository APK. No separate release notes are published."
-          )
+        new AlertDialog.Builder(this)
+          .setTitle("EaglePort downloads")
+          .setMessage(message)
           .setNegativeButton("Close", null)
-          .setNeutralButton("Official repository", (d, w) ->
+          .setPositiveButton("Open official downloads", (d, w) ->
             open(
               new Intent(Intent.ACTION_VIEW, Uri.parse(UpdateRepository.PAGE))
             )
-          );
-        if (prefs.bool("update_installable", false)) dialog.setPositiveButton(
-          "Install update",
-          (d, w) -> installUpdate()
-        );
-        dialog.show();
+          )
+          .show();
       });
     });
-  }
-
-  private void installUpdate() {
-    if (!getPackageManager().canRequestPackageInstalls()) {
-      open(
-        new Intent(
-          Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-          Uri.parse("package:" + getPackageName())
-        )
-      );
-      toast(
-        "Allow this source in Android, then return and check the update again"
-      );
-      return;
-    }
-    try {
-      String status = UpdateRepository.inspect(
-        this,
-        new java.io.File(getCacheDir(), "official-update.apk")
-      );
-      if (!prefs.bool("update_installable", false)) {
-        toast(status);
-        return;
-      }
-      open(
-        new Intent(Intent.ACTION_VIEW)
-          .setDataAndType(
-            Uri.parse(
-              "content://" + getPackageName() + ".updates/official-update.apk"
-            ),
-            "application/vnd.android.package-archive"
-          )
-          .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-      );
-    } catch (Exception e) {
-      toast("Update validation failed: " + e.getMessage());
-    }
   }
 
   private void welcome() {
@@ -4565,7 +4469,7 @@ public final class MainActivity extends Activity {
         add(
           l,
           text(
-            "Swipe down from the top for Control Center. Phone Status leads to Launcher Settings. Swipe right on Phone Status, Settings or Notifications to go Back.",
+            "Swipe right on Home, Phone Status, Notifications or Library for Control Center. You can also swipe down from the top on Home. Phone Status leads to Launcher Settings; swipe right in Settings to go Back.",
             14,
             muted
           ),
@@ -4574,7 +4478,7 @@ public final class MainActivity extends Activity {
         String[] directions = { "←", "→", "↑", "↑", "↑", "↑" };
         String[] titles = {
           "Phone Status",
-          "Notifications",
+          "Control Center",
           "App Library",
           "Go Back",
           "Go Home",

@@ -42,14 +42,14 @@ final class GestureRouter {
       dy > Math.abs(dx) * 1.5f
     ) return "control";
     if (Math.abs(dx) > threshold && Math.abs(dx) > Math.abs(dy) * 1.5f) {
-      if (page.equals("home")) return dx > 0 ? "notifications" : "health";
+      if (page.equals("home")) return dx > 0 ? "control" : "health";
       if (
         dx > 0 &&
         (page.equals("health") ||
-          page.startsWith("settings") ||
           page.equals("notifications") ||
           page.equals("library"))
-      ) return "back";
+      ) return "control";
+      if (dx > 0 && page.startsWith("settings")) return "back";
       return null;
     }
     if (

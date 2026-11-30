@@ -31,6 +31,7 @@ public final class NotificationBridge extends NotificationListenerService {
   }
 
   static boolean granted(Context c) {
+    if (!supported(c)) return false;
     NotificationManager manager = (NotificationManager) c.getSystemService(
       Context.NOTIFICATION_SERVICE
     );
@@ -45,6 +46,18 @@ public final class NotificationBridge extends NotificationListenerService {
     if (listeners != null) for (String value : listeners.split(":"))
       if (own.equals(ComponentName.unflattenFromString(value))) return true;
     return false;
+  }
+
+  static boolean supported(Context c) {
+    android.app.ActivityManager manager =
+      (android.app.ActivityManager) c.getSystemService(
+        Context.ACTIVITY_SERVICE
+      );
+    return (
+      android.os.Build.VERSION.SDK_INT > 29 ||
+      manager == null ||
+      !manager.isLowRamDevice()
+    );
   }
 
   static boolean ready() {
@@ -80,7 +93,9 @@ public final class NotificationBridge extends NotificationListenerService {
   @Override
   public void onListenerConnected() {
     super.onListenerConnected();
-    if (!new Prefs(this).bool("feature_notifications", false)) {
+    if (
+      !supported(this) || !new Prefs(this).bool("feature_notifications", false)
+    ) {
       requestUnbind();
       return;
     }
