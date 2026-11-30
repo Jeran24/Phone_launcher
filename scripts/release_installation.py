@@ -35,6 +35,14 @@ def main():
 
     serial = adb("get-serialno").stdout.strip()
     assert serial.startswith("emulator-") and adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == "1", "Physical devices are forbidden for destructive QA"
+    environment = {key: adb("shell", "getprop", key).stdout.strip() for key in [
+        "ro.build.version.sdk", "ro.build.version.sdk_full", "ro.build.version.release",
+        "ro.build.fingerprint", "ro.product.cpu.abilist", "ro.config.low_ram"]}
+    environment["page_size"] = adb("shell", "getconf", "PAGESIZE").stdout.strip()
+    environment["meminfo"] = adb("shell", "cat", "/proc/meminfo").stdout
+    (args.out / "environment.json").write_text(json.dumps(environment, indent=2) + "\n")
+    if environment["ro.build.version.sdk"] == "37":
+        assert environment["page_size"] == "16384", "The newer ps16k image must actually use 16 KB pages"
     checks = []
 
     def install(path, label, replace=False, test=False):
@@ -72,6 +80,11 @@ def main():
         raise RuntimeError("Default Home did not resume EaglePort: " + label)
 
     try:
+        # Fresh release installation is independent of the compatible-update scenario.
+        command = ["python3", "scripts/installation_probe.py", str(files["release"]), "--out", str(args.out / "clean-release")]
+        env = os.environ.copy()
+        subprocess.run(command, env=env, check=True, timeout=180)
+        require(True, "owner-signed release clean installation and startup")
         adb("uninstall", PACKAGE + ".test")
         adb("uninstall", PACKAGE)
         success(install(Path("qa/apks/EaglePort-2.0.1-debug-3cb5858a.apk"), "historical-debug-install"), "historical debug APK clean installation")
@@ -99,6 +112,9 @@ def main():
         adb("shell", "am", "force-stop", PACKAGE)
         launched = adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
         require(launched.returncode == 0 and "Error" not in launched.stdout, "release restarts successfully")
+        # Older Android versions defer writing preferred Home selection.
+        # Let that normal system write settle before a forced ADB reboot.
+        time.sleep(12)
         old_boot = adb("shell", "cat", "/proc/sys/kernel/random/boot_id").stdout.strip()
         adb("reboot")
         adb("wait-for-disconnect", timeout=60)
@@ -116,11 +132,6 @@ def main():
         home("default-home-after-reboot")
         instrument("verify", "verify-settings-after-reboot")
         require(adb("shell", "settings", "get", "secure", "enabled_notification_listeners").stdout.find(PACKAGE) < 0, "launcher works without notification listener approval")
-        # Fresh release installation is independent of the compatible-update scenario.
-        command = ["python3", "scripts/installation_probe.py", str(files["release"]), "--out", str(args.out / "clean-release")]
-        env = os.environ.copy()
-        subprocess.run(command, env=env, check=True, timeout=180)
-        require(True, "owner-signed release clean installation and startup")
     finally:
         (args.out / "assertions.json").write_text(json.dumps(checks, indent=2) + "\n")
         (args.out / "package.txt").write_text(adb("shell", "dumpsys", "package", PACKAGE).stdout)

@@ -1,6 +1,6 @@
 {
-  "build_run": "46356903609",
-  "build_source": "5ef6fa81bc335afbd1c5dd3d324318393886a211",
+  "build_run": "46360446744",
+  "build_source": "178857a0654091b4919c6125af8bc68705d80290",
   "certificate_sha256": "7e3fde644118d1ad1405a4a15405f54a0d29291bbc67bf6350f2a59786b982b5",
   "version_name": "2.0.2",
   "version_code": 20201,
@@ -10,8 +10,8 @@
     "bytes": 115696
   },
   "instrumentation": {
-    "file": "qa/apks/instrumentation-bdfa026923b41011.apk",
-    "sha256": "bdfa026923b41011f14aaf89671bd0be4fc372d9302d0b836697c807406b1470",
+    "file": "qa/apks/instrumentation-54bcd2a60d18fdb2.apk",
+    "sha256": "54bcd2a60d18fdb266aac2a06a3d9b2ed4236525a3cdc26ee566d6afb0b62f06",
     "bytes": 16588
   },
   "compatible_fixture": {
