@@ -51,7 +51,7 @@ def main():
         require(result.returncode == 0 and "Success" in result.stdout, label)
 
     def instrument(phase, label):
-        result = adb("shell", "am", "instrument", "-w", "-e", "phase", phase, RUNNER, timeout=180)
+        result = adb("shell", "am", "instrument", "-w", "-r", "-e", "phase", phase, RUNNER, timeout=180)
         (args.out / (label + ".txt")).write_text(result.stdout + result.stderr)
         require(result.returncode == 0 and "INSTRUMENTATION_CODE: -1" in result.stdout and "release checks passed" in result.stdout, label)
 
