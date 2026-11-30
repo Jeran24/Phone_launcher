@@ -11,3 +11,14 @@ diagnosis. They are not new releases and must not be offered as production downl
 The owner's local `EaglePort-v2.0.2.apk` has the second hash too: renaming that
 file did not produce version 2.0.2. Do not replace these fixtures under their names.
 Signing keys and passwords are not included.
+
+The `release-<sha>.apk` file selected in `qa/release-candidate.json` is the
+non-debug owner-signed v2.0.2 candidate. CI compares its complete non-signature
+payload against the current unsigned source build before installing it.
+
+`compatible_fixture-<sha>.apk` re-signs the unchanged historical 2.0.1 debug
+payload with the permanent key solely to test same-key preference retention. It
+is not evidence that official historical debug certificates can update.
+`instrumentation-<sha>.apk` is a separate test-only APK for disposable emulators;
+it is never bundled into the primary standalone release. No private signing
+material is present in these fixtures.

@@ -12,7 +12,7 @@ on:
         type: choice
         required: true
         default: all
-        options: ['all', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36']
+        options: ['all', '26', '27', '28', '29', '30', '31', '32', '33', '34', '35', '36', '37.0']
 permissions:
   contents: read
 concurrency:
@@ -38,6 +38,13 @@ jobs:
           python3 -m py_compile scripts/android_smoke.py
           ./gradlew --no-daemon testDebugUnitTest lintDebug assembleDebug assembleUnsigned assembleUnsignedAndroidTest
           python3 scripts/verify_apk.py app/build/outputs/apk/debug/app-debug.apk --debug --out app/build/reports/apk-debug
+      - name: Verify the owner-signed release candidate matches this source
+        run: |
+          if test -f qa/release-candidate.json; then
+            candidate=$(python3 -c 'import json; print(json.load(open("qa/release-candidate.json"))["release"]["file"])')
+            python3 scripts/verify_apk.py "$candidate" --out app/build/reports/apk-release --compare-unsigned app/build/outputs/apk/unsigned/app-unsigned-unsigned.apk
+            python3 -c 'import json; from pathlib import Path; from scripts.verify_apk import payload; m=json.load(open("qa/release-candidate.json")); assert payload(Path(m["instrumentation"]["file"])) == payload(Path("app/build/outputs/apk/androidTest/unsigned/app-unsigned-androidTest.apk")), "Stale release test instrumentation"'
+          fi
       - name: Inspect distributed and built APK identities
         run: |
           mkdir -p app/build/reports/distribution
@@ -61,7 +68,7 @@ jobs:
             app/build/outputs/apk/androidTest/unsigned/*.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: EaglePort-v2.0.2-debug
+          name: EaglePort-v2.0.2-debug-${{ github.sha }}
           path: app/build/outputs/apk/debug/app-debug.apk
   emulator:
     needs: assemble
@@ -69,7 +76,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include: ${{ fromJSON((inputs.api == 'all' || inputs.api == '') && '[{"api":35,"arch":"x86_64","ram":2048},{"api":26,"arch":"x86","ram":1024},{"api":27,"arch":"x86","ram":1536},{"api":28,"arch":"x86_64","ram":2048},{"api":29,"arch":"x86_64","ram":2048},{"api":30,"arch":"x86_64","ram":2048},{"api":31,"arch":"x86_64","ram":2048},{"api":32,"arch":"x86_64","ram":2048},{"api":33,"arch":"x86_64","ram":2048},{"api":34,"arch":"x86_64","ram":2048},{"api":36,"arch":"x86_64","ram":2048}]' || format('[{{"api":{0},"arch":"{1}","ram":{2}}}]', inputs.api, (inputs.api == '26' || inputs.api == '27') && 'x86' || 'x86_64', inputs.api == '26' && 1024 || 2048)) }}
+        include: ${{ fromJSON((inputs.api == 'all' || inputs.api == '') && '[{"api":35,"arch":"x86_64","ram":2048},{"api":26,"arch":"x86","ram":1024},{"api":27,"arch":"x86","ram":1536},{"api":28,"arch":"x86_64","ram":2048},{"api":29,"arch":"x86_64","ram":2048},{"api":30,"arch":"x86_64","ram":2048},{"api":31,"arch":"x86_64","ram":2048},{"api":32,"arch":"x86_64","ram":2048},{"api":33,"arch":"x86_64","ram":2048},{"api":34,"arch":"x86_64","ram":2048},{"api":36,"arch":"x86_64","ram":2048},{"api":"37.0","arch":"x86_64","ram":2048,"target":"google_apis_ps16k"}]' || format('[{{"api":"{0}","arch":"{1}","ram":{2}}}]', inputs.api, (inputs.api == '26' || inputs.api == '27') && 'x86' || 'x86_64', inputs.api == '26' && 1024 || 2048)) }}
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -82,7 +89,7 @@ jobs:
           packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
       - uses: actions/download-artifact@v4
         with:
-          name: EaglePort-v2.0.2-debug
+          name: EaglePort-v2.0.2-debug-${{ github.sha }}
           path: apk
       - name: Enable KVM
         run: |
@@ -94,7 +101,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.arch }}
-          target: google_apis
+          target: ${{ matrix.target || 'google_apis' }}
           profile: pixel_2
           disable-animations: false
           emulator-options: -no-window -gpu software -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -memory ${{ matrix.ram }}
@@ -107,3 +114,16 @@ jobs:
         with:
           name: EaglePort-Android-api-${{ matrix.api }}-screenshots-and-performance
           path: artifacts/android
+
+  release-artifact:
+    needs: [assemble, emulator]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package the verified immutable release
+        run: |
+          python3 scripts/package_release.py --out release-output
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EaglePort-OS-v2.0.2-release
+          path: release-output/

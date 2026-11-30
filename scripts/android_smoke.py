@@ -149,7 +149,7 @@ def main():
     x1,y1,x2,y2=zone_bounds('Recent Apps');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
     expect('Recent Apps');expect('Reopen application');screen('03-recents')
     x1,y1,x2,y2=zone_bounds('Home');swipe((x1+x2)//2,(y1+y2)//2,(x1+x2)//2,(y1+y2)//2-120)
-    swipe(80,410,420,410);expect('Control Center');tap('Notifications');expect('Notifications');screen('04-notifications')
+    swipe(80,410,420,410);expect('Control Center');tap('Notifications',False,True);expect('Notifications');screen('04-notifications')
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.3)
     shell('input','keyevent','KEYCODE_BACK');time.sleep(.5)
     swipe(240,35,240,240);expect('Control Center');screen('05-control-center')
