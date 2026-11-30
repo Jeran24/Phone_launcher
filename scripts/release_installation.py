@@ -8,6 +8,7 @@ from pathlib import Path
 import re
 import subprocess
 import time
+import xml.etree.ElementTree as ET
 
 PACKAGE = "com.eagleport.launcher"
 RUNNER = PACKAGE + ".test/" + PACKAGE + ".InstallationChecks"
@@ -35,10 +36,16 @@ def main():
 
     serial = adb("get-serialno").stdout.strip()
     assert serial.startswith("emulator-") and adb("shell", "getprop", "ro.kernel.qemu").stdout.strip() == "1", "Physical devices are forbidden for destructive QA"
+    # The UI suite ends on a tablet canvas. Start phone checks at phone size.
+    for setting in ("size", "density"):
+        result = adb("shell", "wm", setting, "reset")
+        if result.returncode:
+            raise RuntimeError(result.stderr)
+    adb("shell", "settings", "put", "secure", "show_ime_with_hard_keyboard", "1")
     environment = {key: adb("shell", "getprop", key).stdout.strip() for key in [
         "ro.build.version.sdk", "ro.build.version.sdk_full", "ro.build.version.release",
         "ro.build.fingerprint", "ro.product.cpu.abilist", "ro.config.low_ram"]}
-    environment["page_size"] = adb("shell", "getconf", "PAGESIZE").stdout.strip()
+    environment["page_size"] = adb("shell", "getconf", "PAGE_SIZE").stdout.strip()
     environment["meminfo"] = adb("shell", "cat", "/proc/meminfo").stdout
     (args.out / "environment.json").write_text(json.dumps(environment, indent=2) + "\n")
     if environment["ro.build.version.sdk"] == "37":
@@ -79,6 +86,51 @@ def main():
         (args.out / (label + "-failed.png")).write_bytes(adb("exec-out", "screencap", "-p", binary=True).stdout)
         raise RuntimeError("Default Home did not resume EaglePort: " + label)
 
+    def visible_node(attribute, value, label):
+        # The activity can resume before the window has finished drawing.
+        for _ in range(5):
+            adb("shell", "rm", "-f", "/data/local/tmp/eagleport-release-ui.xml")
+            dump = adb("shell", "uiautomator", "dump", "--compressed", "/data/local/tmp/eagleport-release-ui.xml")
+            snapshot = adb("shell", "cat", "/data/local/tmp/eagleport-release-ui.xml").stdout
+            (args.out / (label + ".xml")).write_text(snapshot)
+            try:
+                nodes = ET.fromstring(snapshot).iter("node")
+                node = next((n for n in nodes if n.get("package") == PACKAGE and n.get(attribute) == value), None)
+                if dump.returncode == 0 and node is not None:
+                    return node
+            except ET.ParseError:
+                pass
+            time.sleep(.4)
+        raise RuntimeError("Expected visible " + value + " in " + label)
+
+    def bounds(node):
+        return list(map(int, re.findall(r"\d+", node.attrib["bounds"])))
+
+    def check_library_keyboard():
+        ime = adb("shell", "settings", "get", "secure", "default_input_method").stdout.strip()
+        require(bool(ime) and ime != "null" and not ime.startswith(PACKAGE + "/"), "Android supplies the selected keyboard")
+        grid = visible_node("content-desc", "Home application grid", "release-home")
+        left, top, right, bottom = bounds(grid)
+        middle = (left + right) // 2
+        adb("shell", "input", "swipe", middle, top + (bottom - top) * 3 // 4, middle, top + (bottom - top) // 5, 270)
+        field = visible_node("class", "android.widget.EditText", "release-library")
+        left, top, right, bottom = bounds(field)
+        adb("shell", "input", "tap", (left + right) // 2, (top + bottom) // 2)
+        # Wait for the Android IME to be shown before delivering hardware input.
+        for _ in range(50):
+            state = adb("shell", "dumpsys", "input_method").stdout
+            if re.search(r"(?:mInputShown|inputShown|mIsInputViewShown)=true", state):
+                break
+            time.sleep(.2)
+        (args.out / "release-input-method.txt").write_text(state)
+        require(bool(re.search(r"(?:mInputShown|inputShown|mIsInputViewShown)=true", state)), "Android displays its input method for Library search")
+        adb("shell", "input", "text", "camera")
+        field = visible_node("text", "camera", "release-library-input")
+        require(field.get("class") == "android.widget.EditText" and field.get("focused") == "true", "release Library accepts input in its focused search field")
+        require(adb("shell", "settings", "get", "secure", "default_input_method").stdout.strip() == ime, "release preserves the selected Android keyboard")
+        adb("shell", "input", "keyevent", "KEYCODE_HOME")
+        home("home-after-library-search")
+
     try:
         # Fresh release installation is independent of the compatible-update scenario.
         command = ["python3", "scripts/installation_probe.py", str(files["release"]), "--out", str(args.out / "clean-release")]
@@ -96,9 +148,17 @@ def main():
         instrument("seed", "seed-update-settings")
         success(install(files["release"], "compatible-release-update", replace=True), "higher version same-key release update")
         require(len(adb("shell", "pm", "path", PACKAGE).stdout.strip().splitlines()) == 1, "release installs as one standalone APK")
-        instrument("verify", "verify-update-and-release-ui")
+        instrument("verify", "verify-update-settings")
+        adb("shell", "am", "force-stop", PACKAGE)
+        launched = adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
+        (args.out / "restart.txt").write_text(launched.stdout + launched.stderr)
+        require(launched.returncode == 0 and "Error" not in launched.stdout, "release restarts successfully")
         selected = adb("shell", "cmd", "package", "set-home-activity", PACKAGE + "/.MainActivity")
         (args.out / "default-home-selection.txt").write_text(selected.stdout + selected.stderr)
+        require(selected.returncode == 0 and "Success" in selected.stdout, "Android accepted the default Home selection")
+        resolved = adb("shell", "cmd", "package", "resolve-activity", "--brief", "-a", "android.intent.action.MAIN", "-c", "android.intent.category.HOME")
+        (args.out / "default-home-resolved.txt").write_text(resolved.stdout + resolved.stderr)
+        require(PACKAGE + "/" in resolved.stdout, "Android resolves the Home intent to EaglePort")
         home("default-home-intent")
         pressure = adb("shell", "am", "send-trim-memory", PACKAGE, "RUNNING_CRITICAL")
         (args.out / "memory-pressure.txt").write_text(pressure.stdout + pressure.stderr)
@@ -106,18 +166,17 @@ def main():
         home("home-survives-memory-pressure")
         startup = adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
         (args.out / "startup.txt").write_text(startup.stdout + startup.stderr)
+        visible_node("content-desc", "Home application grid", "release-home")
+        require(True, "release Home is visible after restart")
         (args.out / "release-home.png").write_bytes(adb("exec-out", "screencap", "-p", binary=True).stdout)
         for command, name in [("meminfo", "memory"), ("cpuinfo", "cpu"), ("gfxinfo", "frames")]:
             (args.out / (name + ".txt")).write_text(adb("shell", "dumpsys", command, PACKAGE).stdout)
-        adb("shell", "am", "force-stop", PACKAGE)
-        launched = adb("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity")
-        require(launched.returncode == 0 and "Error" not in launched.stdout, "release restarts successfully")
+        check_library_keyboard()
         # Older Android versions defer writing preferred Home selection.
         # Let that normal system write settle before a forced ADB reboot.
         time.sleep(12)
         old_boot = adb("shell", "cat", "/proc/sys/kernel/random/boot_id").stdout.strip()
         adb("reboot")
-        adb("wait-for-disconnect", timeout=60)
         wait = adb("wait-for-device", timeout=180)
         require(wait.returncode == 0, "emulator reconnects after reboot")
         deadline = time.monotonic() + 180
@@ -130,6 +189,7 @@ def main():
         adb("shell", "input", "keyevent", "KEYCODE_WAKEUP")
         adb("shell", "wm", "dismiss-keyguard")
         home("default-home-after-reboot")
+        visible_node("content-desc", "Home application grid", "home-after-reboot")
         instrument("verify", "verify-settings-after-reboot")
         require(adb("shell", "settings", "get", "secure", "enabled_notification_listeners").stdout.find(PACKAGE) < 0, "launcher works without notification listener approval")
     finally:

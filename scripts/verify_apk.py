@@ -26,7 +26,8 @@ def run(command):
 def payload(apk):
     with zipfile.ZipFile(apk) as archive:
         return {n: hashlib.sha256(archive.read(n)).hexdigest() for n in archive.namelist()
-                if not n.startswith("META-INF/") and not n.endswith("/")}
+                if n != "META-INF/version-control-info.textproto" and not n.endswith("/")
+                and not re.fullmatch(r"META-INF/(?:MANIFEST\.MF|[^/]+\.(?:SF|RSA|DSA|EC))", n, re.I)}
 
 
 def main():

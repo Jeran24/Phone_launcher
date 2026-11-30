@@ -104,7 +104,7 @@ jobs:
         with:
           api-level: ${{ matrix.api }}
           arch: ${{ matrix.arch }}
-          target: ${{ matrix.target || 'google_apis' }}
+          target: ${{ matrix.target || (inputs.api == '37.0' && 'google_apis_ps16k') || 'google_apis' }}
           profile: pixel_2
           disable-animations: false
           emulator-options: -no-window -gpu software -feature -Vulkan -no-snapshot -noaudio -no-boot-anim -camera-back none -memory ${{ matrix.ram }}
@@ -119,6 +119,7 @@ jobs:
           path: artifacts/android
 
   release-artifact:
+    if: github.event_name != 'workflow_dispatch' || inputs.api == 'all'
     needs: [assemble, emulator]
     runs-on: ubuntu-latest
     steps:

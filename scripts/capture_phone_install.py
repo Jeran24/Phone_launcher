@@ -33,10 +33,15 @@ for name, command in {
     "users": ["shell", "pm", "list", "users"],
     "user-restrictions": ["shell", "dumpsys", "user"],
     "device-policy": ["shell", "dumpsys", "device_policy"],
-    "logcat-before": ["logcat", "-d", "-v", "time"],
 }.items():
     result = adb(*command)
     (args.out / (name + ".txt")).write_text(result.stdout + result.stderr)
+def installer_messages():
+    result = adb("logcat", "-d", "-v", "time")
+    tokens = ("com.eagleport.launcher", "packagemanager", "packageinstaller", "install_failed", "install_parse_failed")
+    return "".join(line + "\n" for line in result.stdout.splitlines() if any(token in line.lower() for token in tokens))
+
+(args.out / "installation-messages-before.txt").write_text(installer_messages())
 if args.install:
     present = adb("shell", "pm", "path", "com.eagleport.launcher").stdout.strip()
     if present and not args.update:
@@ -45,9 +50,8 @@ if args.install:
     record["install_attempted"] = True
     record["install"] = {"exit_code": result.returncode, "stdout": result.stdout, "stderr": result.stderr}
     (args.out / "install.txt").write_text(result.stdout + result.stderr)
-    logs = adb("logcat", "-d", "-v", "time")
-    (args.out / "logcat-after.txt").write_text(logs.stdout + logs.stderr)
-    relevant = [line for line in logs.stdout.splitlines() if any(token.lower() in line.lower() for token in ["com.eagleport.launcher", "PackageManager", "PackageInstaller", "INSTALL_FAILED", "INSTALL_PARSE_FAILED"]) ]
-    (args.out / "installation-messages.txt").write_text("\n".join(relevant) + "\n")
+    (args.out / "installation-messages.txt").write_text(installer_messages())
 (args.out / "result.json").write_text(json.dumps(record, indent=2) + "\n")
 print("Saved local diagnostics to", args.out)
+if args.install:
+    raise SystemExit(record["install"]["exit_code"])

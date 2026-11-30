@@ -3,21 +3,21 @@ package com.eagleport.launcher;
 import android.app.*;
 import android.content.*;
 import android.content.pm.*;
-import android.graphics.Rect;
 import android.os.*;
 import android.provider.Settings;
-import android.view.*;
-import android.view.inputmethod.InputMethodManager;
-import android.widget.EditText;
 import java.io.*;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import java.security.MessageDigest;
 import java.util.*;
 import org.json.*;
 
 /** Emulator-only instrumentation, delivered separately from the production APK. */
 public final class InstallationChecks extends Instrumentation {
+
+  // Valid four-pixel-square test wallpaper. Its bytes must survive both operations.
+  private static final byte[] WALLPAPER = android.util.Base64.decode(
+    "UklGRh4AAABXRUJQVlA4TBEAAAAvA8AAAAfQlTY0p/+BiOh/AAA=", android.util.Base64.DEFAULT
+  );
 
   private Bundle arguments;
   private final JSONArray checks = new JSONArray();
@@ -93,14 +93,14 @@ public final class InstallationChecks extends Instrumentation {
         .putString("home_apps", home.toString())
         .putString("dock_apps", dock.toString())
         .putString("home_layout", "honey")
-        .putString("library_layout", "grid")
+        .putString("layout", "honey")
         .putInt("icon_size", 92)
         .putString("theme", "emerald")
         .putInt("accent", 0xff37e6b0)
         .putString("performance", "performance")
         .putBoolean("feature_notifications", false)
         .putBoolean("auto_updates", false)
-        .putBoolean("custom_wall", false)
+        .putBoolean("custom_wall", true)
         .commit(),
       "fixture settings written"
     );
@@ -110,9 +110,10 @@ public final class InstallationChecks extends Instrumentation {
       "home_apps",
       "dock_apps",
       "home_layout",
-      "library_layout",
+      "layout",
       "icon_size",
       "theme",
+      "custom_wall",
       "accent",
       "performance",
       "feature_notifications",
@@ -124,50 +125,11 @@ public final class InstallationChecks extends Instrumentation {
       new File(context.getFilesDir(), "installation-check.json").toPath(),
       snapshot.toString().getBytes(StandardCharsets.UTF_8)
     );
-    // A byte-preservation sentinel, not a displayed wallpaper or user photograph.
     Files.write(
       new File(context.getFilesDir(), "wallpaper-v1.webp").toPath(),
-      "EaglePort update preservation fixture".getBytes(StandardCharsets.UTF_8)
+      WALLPAPER
     );
     require(true, "compatible update state seeded before installation");
-  }
-
-  private View find(View view, java.util.function.Predicate<View> match) {
-    if (match.test(view)) return view;
-    if (view instanceof ViewGroup) for (
-      int i = 0;
-      i < ((ViewGroup) view).getChildCount();
-      i++
-    ) {
-      View found = find(((ViewGroup) view).getChildAt(i), match);
-      if (found != null) return found;
-    }
-    return null;
-  }
-
-  private void drag(float x1, float y1, float x2, float y2) {
-    long down = SystemClock.uptimeMillis();
-    for (int i = 0; i <= 12; i++) {
-      int action =
-        i == 0
-          ? MotionEvent.ACTION_DOWN
-          : i == 12
-            ? MotionEvent.ACTION_UP
-            : MotionEvent.ACTION_MOVE;
-      MotionEvent event = MotionEvent.obtain(
-        down,
-        SystemClock.uptimeMillis(),
-        action,
-        x1 + ((x2 - x1) * i) / 12,
-        y1 + ((y2 - y1) * i) / 12,
-        0
-      );
-      sendPointerSync(event);
-      event.recycle();
-      SystemClock.sleep(18);
-    }
-    waitForIdleSync();
-    SystemClock.sleep(500);
   }
 
   private void verify() throws Exception {
@@ -194,7 +156,7 @@ public final class InstallationChecks extends Instrumentation {
         Files.readAllBytes(
           new File(context.getFilesDir(), "wallpaper-v1.webp").toPath()
         ),
-        "EaglePort update preservation fixture".getBytes(StandardCharsets.UTF_8)
+        WALLPAPER
       ),
       "wallpaper file preserved byte for byte"
     );
@@ -227,88 +189,10 @@ public final class InstallationChecks extends Instrumentation {
       ime != null && !ime.startsWith(context.getPackageName() + "/"),
       "default Android keyboard retained"
     );
-    Activity activity = startActivitySync(
-      new Intent()
-        .setClassName(
-          context.getPackageName(),
-          context.getPackageName() + ".MainActivity"
-        )
-        .setAction(Intent.ACTION_MAIN)
-        .addCategory(Intent.CATEGORY_HOME)
-        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    );
-    waitForIdleSync();
-    SystemClock.sleep(1800);
-    View decor = activity.getWindow().getDecorView();
-    final View[] grid = new View[1];
-    runOnMainSync(
-      () ->
-        grid[0] = find(decor, v ->
-          android.text.TextUtils.equals(
-            "Home application grid",
-            v.getContentDescription()
-          )
-        )
-    );
-    require(
-      grid[0] != null && grid[0].getWidth() > 0 && grid[0].getHeight() > 0,
-      "release Home layout renders without optional access"
-    );
-    Rect bounds = new Rect();
-    runOnMainSync(() -> grid[0].getGlobalVisibleRect(bounds));
-    drag(
-      bounds.centerX(),
-      bounds.bottom - bounds.height() * .15f,
-      bounds.centerX(),
-      bounds.top + bounds.height() * .1f
-    );
-    final EditText[] search = new EditText[1];
-    runOnMainSync(
-      () -> search[0] = (EditText) find(decor, v -> v instanceof EditText)
-    );
-    require(search[0] != null, "release Library opens using the Home swipe");
-    runOnMainSync(() -> {
-      search[0].requestFocus();
-      (
-        (InputMethodManager) context.getSystemService(
-          Context.INPUT_METHOD_SERVICE
-        )
-      ).showSoftInput(search[0], InputMethodManager.SHOW_IMPLICIT);
-    });
-    SystemClock.sleep(700);
-    sendStringSync("camera");
-    // The remote IME commits asynchronously after the app queue is idle.
-    // Assert on the instrumentation thread so a test failure cannot crash main.
-    final boolean[] committed = new boolean[1];
-    for (int attempt = 0; attempt < 15; attempt++) {
-      waitForIdleSync();
-      runOnMainSync(
-        () ->
-          committed[0] = search[0]
-            .getText()
-            .toString()
-            .toLowerCase(java.util.Locale.ROOT)
-            .contains("camera")
-      );
-      if (committed[0]) break;
-      SystemClock.sleep(200);
-    }
-    require(committed[0], "release Library accepts Android keyboard input");
-    require(
-      Objects.equals(
-        ime,
-        Settings.Secure.getString(
-          context.getContentResolver(),
-          Settings.Secure.DEFAULT_INPUT_METHOD
-        )
-      ),
-      "launcher does not change the selected keyboard"
-    );
     require(
       !preferences.getBoolean("feature_notifications", false) &&
         !preferences.getBoolean("auto_updates", false),
       "optional notification and background updates remain declined"
     );
-    runOnMainSync(() -> activity.finish());
   }
 }

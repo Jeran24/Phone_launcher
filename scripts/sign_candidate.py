@@ -8,6 +8,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from verify_apk import payload
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -29,8 +31,26 @@ def main():
     output.mkdir(exist_ok=True)
     metadata = {"build_run": args.build_run, "build_source": args.build_source,
                 "certificate_sha256": pinned, "version_name": "2.0.2", "version_code": 20201}
+    record = Path("qa/release-candidate.json")
+    previous = json.loads(record.read_text()) if record.exists() else {}
     for role, original in [("release", app), ("instrumentation", test),
                            ("compatible_fixture", Path("qa/apks/EaglePort-2.0.1-debug-3cb5858a.apk"))]:
+        # Test-only changes must never replace an already reviewed release binary.
+        if role == "release" and "release" in previous and (
+            previous["version_code"], previous["version_name"]
+        ) == (metadata["version_code"], metadata["version_name"]):
+            entry = previous["release"]
+            existing = Path(entry["file"])
+            verified = subprocess.check_output(
+                [sdk / "apksigner", "verify", "--verbose", "--print-certs", existing], text=True
+            )
+            if (hashlib.sha256(existing.read_bytes()).hexdigest() != entry["sha256"]
+                    or "Signer #1 certificate SHA-256 digest: " + pinned not in verified):
+                raise SystemExit("Existing release does not match its checksum and certificate")
+            if payload(existing) != payload(original):
+                raise SystemExit("The application changed. Increase its version before signing a new release.")
+            metadata[role] = entry
+            continue
         with tempfile.TemporaryDirectory(prefix="eagleport-sign-") as directory:
             aligned, signed = Path(directory) / "aligned.apk", Path(directory) / "signed.apk"
             subprocess.run([sdk / "zipalign", "-f", "-P", "16", "4", original, aligned], check=True)
